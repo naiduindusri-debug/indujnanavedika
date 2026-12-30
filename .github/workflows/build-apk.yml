@@ -26,13 +26,14 @@ jobs:
         run: |
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "Indu Jnana Vedika" "com.indujnanavedika.app" --web-dir www
+          npx cap init "ఇందూ జ్ఞాన వేదిక" "com.indujnanavedika.app" --web-dir www
           npx cap add android
-          cp "image_5f51bc97 (1).png" android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png || true
-          cp "image_5f51bc97 (1).png" android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png || true
-          cp "image_5f51bc97 (1).png" android/app/src/main/res/mipmap-xhdpi/ic_launcher.png || true
-          cp "image_5f51bc97 (1).png" android/app/src/main/res/mipmap-hdpi/ic_launcher.png || true
-          cp "image_5f51bc97 (1).png" android/app/src/main/res/mipmap-mdpi/ic_launcher.png || true
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for dir in android/app/src/main/res/mipmap-*; do
+            cp "image_5f51bc97 (1).png" "$dir/ic_launcher.png" || true
+            cp "image_5f51bc97 (1).png" "$dir/ic_launcher_round.png" || true
+            cp "image_5f51bc97 (1).png" "$dir/ic_launcher_foreground.png" || true
+          done
           npx cap sync android
           cd android && chmod +x gradlew && ./gradlew assembleDebug
 
