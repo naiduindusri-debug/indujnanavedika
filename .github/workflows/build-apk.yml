@@ -16,7 +16,6 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - uses: android-actions/setup-android@v3
 
       - name: Prepare Web Files
         run: |
@@ -29,12 +28,11 @@ jobs:
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap init "Indu Jnana Vedika" "com.indujnanavedika.app" --web-dir www
           npx cap add android
-          mkdir -p android/app/src/main/res/drawable
-          cp *.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png || true
-          cp *.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png || true
-          cp *.png android/app/src/main/res/mipmap-xhdpi/ic_launcher.png || true
-          cp *.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png || true
-          cp *.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png || true
+          cp "image_5f51bc97 (1).png" android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png || true
+          cp "image_5f51bc97 (1).png" android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png || true
+          cp "image_5f51bc97 (1).png" android/app/src/main/res/mipmap-xhdpi/ic_launcher.png || true
+          cp "image_5f51bc97 (1).png" android/app/src/main/res/mipmap-hdpi/ic_launcher.png || true
+          cp "image_5f51bc97 (1).png" android/app/src/main/res/mipmap-mdpi/ic_launcher.png || true
           npx cap sync android
           cd android && chmod +x gradlew && ./gradlew assembleDebug
 
@@ -43,4 +41,3 @@ jobs:
         with:
           name: Indu-Jnana-Vedika-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
-
