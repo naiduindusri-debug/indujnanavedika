@@ -11625,3 +11625,155 @@ window.IV_BOOKS_PART2 = [
   window.addEventListener('DOMContentLoaded', () => setTimeout(applyCleanSettingsOnce, 300));
 })();
 </script>
+<script>
+(function() {
+  const LOCK_KEY = 'iv_locked_remember_num_v1';
+
+  // 1. మధ్యలో వెళ్లకుండా ఇక్కడి నుండే renderSelectBooksList ని స్థిరంగా మార్చడం (పేర్లు అస్సలు కదలవు)
+  window.renderSelectBooksList = function() {
+    window.ivTempPrices = window.ivTempPrices || {};
+    const q = typeof normalizeTelugu === 'function' ? normalizeTelugu(document.getElementById('search-select-book')?.value || '') : '';
+    const filtered = (typeof appData !== 'undefined' && appData.books ? appData.books : []).filter(b => !q || (typeof normalizeTelugu === 'function' ? normalizeTelugu(b.name).includes(q) : b.name.includes(q)));
+    const box = document.getElementById('select-books-list');
+    if (!box) return;
+    if (!filtered.length) {
+      box.innerHTML = `<div style="text-align:center;color:#64748b;padding:24px;font-weight:700;">గ్రంథాలు లేవు</div>`;
+      return;
+    }
+    box.innerHTML = filtered.map(b => {
+      const qty = (typeof selectedPrBooks !== 'undefined' && selectedPrBooks[b.id]) ? selectedPrBooks[b.id] : 0;
+      const curTemp = window.ivTempPrices[b.id] !== undefined ? window.ivTempPrices[b.id] : '';
+      const rateBox = qty > 0 ? `
+        <div style="display:flex;align-items:center;gap:8px;margin-top:8px;padding:6px 10px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;">
+          <span style="font-size:13px;font-weight:800;color:#15803d;white-space:nowrap;">కొత్త రేటు ₹ :</span>
+          <input type="number" inputmode="numeric" value="${curTemp}" placeholder="---"
+            oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,3); if(this.value!==''){window.ivTempPrices['${b.id}']=Number(this.value);}else{delete window.ivTempPrices['${b.id}'];}"
+            style="width:66px;height:32px;padding:2px;border:2px solid #15803d;border-radius:8px;text-align:center;font-size:15px;font-weight:900;color:#15803d;background:#fff;" />
+        </div>` : '';
+      return `
+        <div class="sel-book-item" style="display:block!important;align-items:initial!important;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;">
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:15px;font-weight:800;color:#0f172a;line-height:1.35;">${b.name}</div>
+              <div style="font-size:12.5px;color:#475569;font-weight:700;">₹${b.price || 0} • మిగిలిన నిల్వ: ${b.stock || 0}</div>
+            </div>
+            <div class="qty-controls" style="flex-shrink:0;">
+              <button class="qty-btn" onclick="changeSelQty('${b.id}', -1)">-</button>
+              <span class="qty-val">${qty}</span>
+              <button class="qty-btn plus" onclick="changeSelQty('${b.id}', 1)">+</button>
+            </div>
+          </div>
+          ${rateBox}
+        </div>
+      `;
+    }).join('');
+  };
+
+  window.changeSelQty = function(id, delta) {
+    const box = document.getElementById('select-books-list');
+    const prevTop = box ? box.scrollTop : 0;
+    const cur = (typeof selectedPrBooks !== 'undefined' && selectedPrBooks[id]) ? selectedPrBooks[id] : 0;
+    const next = Math.max(0, cur + delta);
+    if (typeof selectedPrBooks !== 'undefined') {
+      if (next === 0) delete selectedPrBooks[id];
+      else selectedPrBooks[id] = next;
+    }
+    window.renderSelectBooksList();
+    if (box) box.scrollTop = prevTop;
+    if (typeof updatePrSelectedSummary === 'function') updatePrSelectedSummary();
+  };
+
+  // 2. "🔒 మార్చు" నొక్కినా నంబర్ మళ్లీ ఎడిట్ కాకుండా పూర్తి లాక్
+  window.toggleUserIdEdit = function() {
+    if (localStorage.getItem(LOCK_KEY)) {
+      if (typeof showAlert === 'function') showAlert('🔒 ఈ నంబర్ శాశ్వతంగా లాక్ చేయబడింది! మార్చడానికి వీలుపడదు.', 'error');
+      return;
+    }
+    const inp = document.getElementById('set-user-id');
+    const btn = document.getElementById('btn-toggle-uid');
+    if (!inp) return;
+    if (inp.disabled) {
+      inp.disabled = false;
+      inp.style.background = '#fff';
+    } else {
+      const val = inp.value.trim();
+      if (val && !/^(user_|indu963)/i.test(val)) {
+        if (typeof appData !== 'undefined' && appData.settings) appData.settings.userId = val;
+        localStorage.setItem(LOCK_KEY, val);
+        localStorage.setItem('iv_permanent_user_phone', val);
+        inp.disabled = true;
+        inp.style.background = '#f0fdf4';
+        if (btn) btn.style.display = 'none';
+        if (typeof saveLocalData === 'function') saveLocalData(true);
+        if (typeof showAlert === 'function') showAlert('🔒 మీ గుర్తుండే నంబర్ శాశ్వతంగా లాక్ చేయబడింది!', 'success');
+        updateFinalBackupLock();
+      }
+    }
+  };
+
+  // 3. "👤 కోడ్:" బాక్స్‌కు పైన లాక్ బోర్డు & 4 బటన్ల బ్లర్ తొలగింపు
+  function updateFinalBackupLock() {
+    document.querySelectorAll('.iv-rate-row').forEach(el => el.remove());
+    const sp = document.getElementById('page-settings');
+    if (!sp) return;
+
+    const codeInp = document.getElementById('set-user-id') || Array.from(sp.querySelectorAll('input')).find(i =>
+      (i.placeholder || '').includes('గుర్తుండే') || i.value.trim() === '9494853773' || i.value.trim() === localStorage.getItem(LOCK_KEY)
+    );
+    if (!codeInp) return;
+
+    const codeBoxRow = codeInp.parentElement;
+    const locked = localStorage.getItem(LOCK_KEY) || '';
+
+    let note = sp.querySelector('.iv-final-note');
+    if (!note && codeBoxRow && codeBoxRow.parentNode) {
+      note = document.createElement('div');
+      note.className = 'iv-final-note';
+      codeBoxRow.parentNode.insertBefore(note, codeBoxRow);
+    }
+
+    const editBtn = document.getElementById('btn-toggle-uid') || Array.from(sp.querySelectorAll('button')).find(b => (b.textContent || '').includes('మార్చు'));
+    const cloudBtns = Array.from(sp.querySelectorAll('button')).filter(b => {
+      const t = b.textContent || '';
+      return t.includes('గూగుల్ షీట్') || t.includes('బ్యాకప్') || t.includes('రీస్టోర్') || t.includes('Save') || t.includes('Restore');
+    });
+
+    if (locked) {
+      codeInp.value = locked;
+      codeInp.disabled = true;
+      codeInp.readOnly = true;
+      codeInp.style.setProperty('background', '#f0fdf4', 'important');
+      codeInp.style.setProperty('color', '#0f172a', 'important');
+      codeInp.style.setProperty('border', '2px solid #16a34a', 'important');
+      if (editBtn) editBtn.style.setProperty('display', 'none', 'important');
+      if (note) {
+        note.style.cssText = 'font-size:12.5px;font-weight:900;color:#15803d;background:#f0fdf4;border:2px solid #16a34a;padding:9px 12px;border-radius:14px;margin:8px 0 10px 0;text-align:center;';
+        note.textContent = '🔒 మీ గుర్తుండే నంబర్ శాశ్వతంగా లాక్ చేయబడింది (మార్చడానికి వీలుపడదు)';
+      }
+      cloudBtns.forEach(b => {
+        b.style.setProperty('filter', 'none', 'important');
+        b.style.setProperty('opacity', '1', 'important');
+        b.style.setProperty('pointer-events', 'auto', 'important');
+      });
+    } else {
+      if (/^(user_|indu963)/i.test(codeInp.value.trim())) codeInp.value = '';
+      codeInp.disabled = false;
+      codeInp.readOnly = false;
+      codeInp.placeholder = 'మీకు గుర్తుండే నంబర్ వేయండి';
+      if (note) {
+        note.style.cssText = 'font-size:12.5px;font-weight:900;color:#b91c1c;background:#fef2f2;border:2px solid #dc2626;padding:9px 12px;border-radius:14px;margin:8px 0 10px 0;text-align:center;';
+        note.textContent = '⚠️ ముందుగా కింద బాక్స్‌లో మీకు గుర్తుండే నంబర్ వేసి సేవ్ చేయండి (ఒక్కసారి సేవ్ చేశాక మార్చడానికి వీలుపడదు)';
+      }
+      cloudBtns.forEach(b => {
+        b.style.setProperty('filter', 'blur(3.5px)', 'important');
+        b.style.setProperty('opacity', '0.4', 'important');
+        b.style.setProperty('pointer-events', 'none', 'important');
+      });
+    }
+  }
+
+  document.addEventListener('click', () => setTimeout(updateFinalBackupLock, 80), true);
+  window.addEventListener('DOMContentLoaded', () => setTimeout(updateFinalBackupLock, 250));
+  setTimeout(updateFinalBackupLock, 400);
+})();
+</script>
