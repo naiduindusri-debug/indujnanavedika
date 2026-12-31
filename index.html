@@ -11735,3 +11735,61 @@ setInterval(function() {
   if (sp) sp.querySelectorAll('input').forEach(i => { if (/^(user_|indu963)/i.test(i.value.trim())) { i.value = ''; i.placeholder = 'మీకు గుర్తుండే నంబర్ వేయండి'; } });
 }, 200);
 </script>
+<script>
+(function() {
+  const LOCK_KEY = 'iv_locked_remember_num_v1';
+  function polishSettingsLock() {
+    const sp = document.getElementById('page-settings');
+    if (!sp) return;
+    const idInp = Array.from(sp.querySelectorAll('input')).find(i =>
+      i.id.toLowerCase().includes('user') || (i.placeholder || '').includes('గుర్తుండే') || i.value.trim() === '' || i.value.trim() === localStorage.getItem(LOCK_KEY)
+    );
+    if (!idInp) return;
+
+    const locked = localStorage.getItem(LOCK_KEY) || '';
+    const allBtns = Array.from(sp.querySelectorAll('button')).filter(b => {
+      const t = b.textContent || '';
+      return t.includes('గూగుల్ షీట్') || t.includes('బ్యాకప్') || t.includes('రీస్టోర్') || t.includes('Save') || t.includes('Restore');
+    });
+
+    // పైన ఉన్న ఆకుపచ్చ సేవ్ బటన్‌ను కూడా నంబర్ లాక్‌కు జత చేయడం
+    const topSaveBtn = Array.from(sp.querySelectorAll('button')).find(b => (b.textContent || '').trim().includes('సేవ్') && !b.textContent.includes('గూగుల్'));
+    if (topSaveBtn && !topSaveBtn.dataset.ivHooked) {
+      topSaveBtn.addEventListener('click', function() {
+        if (localStorage.getItem(LOCK_KEY)) return;
+        const val = (idInp.value || '').trim();
+        if (!val) {
+          alert('⚠️ దయచేసి ముందుగా మీకు గుర్తుండే నంబర్ వేయండి!');
+          return;
+        }
+        localStorage.setItem(LOCK_KEY, val);
+        localStorage.setItem('iv_permanent_user_phone', val);
+        if (typeof USER_ID_KEY !== 'undefined') localStorage.setItem(USER_ID_KEY, val);
+        setTimeout(polishSettingsLock, 100);
+      });
+      topSaveBtn.dataset.ivHooked = '1';
+    }
+
+    if (!locked) {
+      idInp.placeholder = 'మీకు గుర్తుండే నంబర్ వేయండి';
+      idInp.style.cssText += ';color:#0f172a!important;font-weight:800!important;';
+      if (!sp.querySelector('.iv-clear-note')) {
+        const note = document.createElement('div');
+        note.className = 'iv-clear-note';
+        note.style.cssText = 'font-size:12px;font-weight:900;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;padding:6px 10px;border-radius:8px;margin:0 0 8px 0;text-align:center;';
+        note.textContent = '⚠️ ముందుగా కింద బాక్స్‌లో మీకు గుర్తుండే నంబర్ వేసి సేవ్ చేయండి (ఒక్కసారి సేవ్ చేశాక మార్చడానికి వీలుపడదు)';
+        idInp.parentNode.parentNode.insertBefore(note, idInp.parentNode);
+      }
+      allBtns.forEach(b => { b.style.filter = 'blur(3.5px)'; b.style.opacity = '0.4'; b.style.pointerEvents = 'none'; });
+    } else {
+      const note = sp.querySelector('.iv-clear-note');
+      if (note) {
+        note.style.cssText = 'font-size:12px;font-weight:900;color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0;padding:6px 10px;border-radius:8px;margin:0 0 8px 0;text-align:center;';
+        note.textContent = '🔒 మీ గుర్తుండే నంబర్ శాశ్వతంగా లాక్ చేయబడింది (మార్చడానికి వీలుపడదు)';
+      }
+      allBtns.forEach(b => { b.style.filter = 'none'; b.style.opacity = '1'; b.style.pointerEvents = 'auto'; });
+    }
+  }
+  setInterval(polishSettingsLock, 300);
+})();
+</script>
