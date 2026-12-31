@@ -11561,3 +11561,131 @@ window.IV_BOOKS_PART2 = [
 })();
 </script>
 
+<script>
+(function() {
+  const LOCKED_NUM_KEY = 'iv_locked_remember_num_v1';
+
+  function setupNumberLockUI() {
+    const settingsPage = document.getElementById('page-settings');
+    if (!settingsPage) return;
+
+    // సెట్టింగ్స్ లోని User ID ఇన్‌పుట్ బాక్స్ గుర్తించడం
+    const inputs = Array.from(settingsPage.querySelectorAll('input[type="text"], input[type="number"], input:not([type])'));
+    const idInput = inputs.find(inp => {
+      const val = (inp.value || '').trim();
+      const ph = (inp.placeholder || '').toLowerCase();
+      return ph.includes('id') || ph.includes('నంబర్') || ph.includes('number') || /^[0-9]{4,12}$/.test(val) || /^usr_/i.test(val) || inp.id.toLowerCase().includes('user');
+    });
+    if (!idInput) return;
+
+    const lockedNum = localStorage.getItem(LOCKED_NUM_KEY) || '';
+    const curVal = (idInput.value || '').trim();
+
+    // మొదటిసారి పాత రాండమ్ నంబర్ (usr_... లేదా 10 అంకెలు కాని రాండమ్) ఉంటే క్లీన్ చేయడం
+    if (!lockedNum && !idInput.dataset.ivCleaned) {
+      if (/^usr_/i.test(curVal) || (curVal.length > 0 && curVal !== '9494853773' && !localStorage.getItem('iv_permanent_user_phone'))) {
+        idInput.value = '';
+      } else if (curVal === '9494853773' || localStorage.getItem('iv_permanent_user_phone')) {
+        const existing = localStorage.getItem('iv_permanent_user_phone') || curVal;
+        localStorage.setItem(LOCKED_NUM_KEY, existing);
+      }
+      idInput.dataset.ivCleaned = '1';
+    }
+
+    const finalLocked = localStorage.getItem(LOCKED_NUM_KEY) || '';
+
+    // బాక్స్ పైన హెచ్చరిక నోట్ & పక్కన సేవ్ బటన్ అమర్చడం
+    let wrap = settingsPage.querySelector('.iv-num-lock-wrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'iv-num-lock-wrap';
+      wrap.style.cssText = 'margin-bottom:8px;';
+      wrap.innerHTML = `
+        <div class="iv-num-warn" style="font-size:12px;font-weight:800;color:#b45309;background:#fffbeb;border:1px solid #fde68a;padding:6px 10px;border-radius:8px;margin-bottom:8px;">
+          ⚠️ గమనిక: ఒక్కసారి సేవ్ చేశాక ఈ నంబర్ మళ్లీ మార్చడానికి వీలుపడదు!
+        </div>
+      `;
+      idInput.parentNode.insertBefore(wrap, idInput);
+
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:8px;width:100%;';
+      idInput.parentNode.insertBefore(row, idInput);
+      row.appendChild(idInput);
+
+      const lockBtn = document.createElement('button');
+      lockBtn.type = 'button';
+      lockBtn.className = 'iv-lock-save-btn';
+      lockBtn.style.cssText = 'padding:10px 14px;border:none;border-radius:10px;background:#15803d;color:#fff;font-weight:900;font-size:13px;white-space:nowrap;cursor:pointer;box-shadow:0 2px 6px rgba(21,128,61,0.3);';
+      lockBtn.textContent = '🔒 సేవ్ & లాక్';
+      row.appendChild(lockBtn);
+
+      lockBtn.addEventListener('click', function() {
+        const entered = (idInput.value || '').trim();
+        if (!entered) {
+          alert('⚠️ దయచేసి ముందుగా మీకు గుర్తుండే నంబర్ వేయండి, ఆ తర్వాతే డేటా భద్రపరచబడుతుంది!');
+          idInput.focus();
+          return;
+        }
+        if (!confirm('మీరు వేసిన "' + entered + '" నంబర్‌ను శాశ్వతంగా లాక్ చేయమంటారా? తర్వాత మార్చడానికి వీలుపడదు.')) return;
+        localStorage.setItem(LOCKED_NUM_KEY, entered);
+        localStorage.setItem('iv_permanent_user_phone', entered);
+        if (typeof USER_ID_KEY !== 'undefined') localStorage.setItem(USER_ID_KEY, entered);
+        setupNumberLockUI();
+        alert('✅ మీ నంబర్ "' + entered + '" శాశ్వతంగా భద్రపరచబడింది!');
+      });
+    }
+
+    const warnEl = wrap.querySelector('.iv-num-warn');
+    const lockBtn = settingsPage.querySelector('.iv-lock-save-btn');
+
+    // కింద ఉన్న గూగుల్ షీట్ బటన్లను గుర్తించి బ్లర్/అన్‌లాక్ చేయడం
+    const cloudBtns = Array.from(settingsPage.querySelectorAll('button')).filter(b => {
+      const t = b.textContent || '';
+      return (t.includes('గూగుల్ షీట్') || t.includes('పంపండి') || t.includes('తెచ్చుకోండి') || t.includes('Cloud') || t.includes('Sync')) && !b.classList.contains('iv-lock-save-btn');
+    });
+
+    if (finalLocked) {
+      // నంబర్ లాక్ అయింది -> బాక్స్ ఫిక్స్, కింద బటన్లు స్పష్టంగా ఓపెన్
+      idInput.value = finalLocked;
+      idInput.readOnly = true;
+      idInput.disabled = true;
+      idInput.style.cssText += ';background:#f1f5f9!important;color:#0f172a!important;font-weight:900!important;border:2px solid #15803d!important;opacity:1!important;';
+      if (typeof USER_ID_KEY !== 'undefined') localStorage.setItem(USER_ID_KEY, finalLocked);
+      if (warnEl) {
+        warnEl.style.cssText = 'font-size:12px;font-weight:800;color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0;padding:6px 10px;border-radius:8px;margin-bottom:8px;';
+        warnEl.textContent = '🔒 మీ గుర్తుండే నంబర్ శాశ్వతంగా లాక్ చేయబడింది (మార్చడానికి వీలుపడదు).';
+      }
+      if (lockBtn) lockBtn.style.display = 'none';
+      cloudBtns.forEach(btn => {
+        btn.style.filter = 'none';
+        btn.style.opacity = '1';
+        btn.style.pointerEvents = 'auto';
+      });
+    } else {
+      // ఇంకా నంబర్ వేయలేదు -> బాక్స్ ఓపెన్, కింద బటన్లు బ్లర్ & లాక్
+      idInput.readOnly = false;
+      idInput.disabled = false;
+      idInput.placeholder = 'మీకు గుర్తుండే నంబర్ వేయండి';
+      cloudBtns.forEach(btn => {
+        btn.style.filter = 'blur(3px)';
+        btn.style.opacity = '0.45';
+        btn.style.pointerEvents = 'none';
+      });
+    }
+  }
+
+  // నంబర్ లాక్ కాకముందు ఆటో-సింక్ గూగుల్ షీట్‌కు వెళ్లకుండా ఆపడం
+  ['syncToCloud', 'saveToCloud', 'loadFromCloud', 'syncFromCloud'].forEach(fn => {
+    if (typeof window[fn] === 'function' && !window[fn]._ivGuard) {
+      const orig = window[fn];
+      window[fn] = function() {
+        if (!localStorage.getItem(LOCKED_NUM_KEY)) return;
+        return orig.apply(this, arguments);
+      };
+      window[fn]._ivGuard = true;
+    }
+  });
+
+  setInterval(setupNumberLockUI, 400);
+})();
+</script>
