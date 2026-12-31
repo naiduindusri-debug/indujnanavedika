@@ -11721,3 +11721,10 @@ setInterval(function() {
   });
 }, 250);
 </script>
+<script>
+setInterval(function() {
+  if (/^user_/i.test(localStorage.getItem('iv_locked_remember_num_v1') || '')) localStorage.removeItem('iv_locked_remember_num_v1');
+  const sp = document.getElementById('page-settings');
+  if (sp) sp.querySelectorAll('input').forEach(i => { if (/^user_/i.test(i.value.trim())) { i.value = ''; i.placeholder = 'మీకు గుర్తుండే నంబర్ వేయండి'; } });
+}, 200);
+</script>
