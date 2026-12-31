@@ -1,4 +1,4 @@
-name: Build Offline APK
+name: Build Live Auto-Update APK
 on:
   workflow_dispatch:
   push:
@@ -22,11 +22,24 @@ jobs:
           mkdir -p www
           cp index.html www/
 
-      - name: Build Capacitor Android APK
+      - name: Build Capacitor Live Android APK
         run: |
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap init "ఇందూ జ్ఞాన వేదిక" "com.indujnanavedika.app" --web-dir www
+          node -e '
+            const fs = require("fs");
+            const cfg = {
+              appId: "com.indujnanavedika.app",
+              appName: "ఇందూ జ్ఞాన వేదిక",
+              webDir: "www",
+              server: {
+                url: "https://" + "naiduindusri-debug.github.io" + "/indujnanavedika/",
+                cleartext: true
+              }
+            };
+            fs.writeFileSync("capacitor.config.json", JSON.stringify(cfg, null, 2));
+          '
           npx cap add android
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
           for dir in android/app/src/main/res/mipmap-*; do
