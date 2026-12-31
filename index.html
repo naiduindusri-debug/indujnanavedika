@@ -11558,3 +11558,100 @@ window.IV_BOOKS_PART2 = [
   setInterval(applyToRealAppData, 500);
 })();
 </script>
+<script>
+(function() {
+  window.ivTempPrices = window.ivTempPrices || {};
+  let lastOpenedBookId = null;
+
+  function patchModalBooks() {
+    const modal = document.getElementById('modal-select-books');
+    if (!modal || getComputedStyle(modal).display === 'none') return;
+
+    const rows = Array.from(modal.querySelectorAll('div')).filter(d =>
+      d.textContent.includes('మిగిలిన నిల్వ') && d.querySelectorAll('button').length >= 2 && d.children.length <= 4
+    );
+
+    rows.forEach((row, idx) => {
+      const b = (typeof appData !== 'undefined' && appData.books) ? appData.books[idx] : null;
+      const bId = b ? b.id : ('idx_' + idx);
+      const qty = (typeof selectedPrBooks !== 'undefined' && b) ? (Number(selectedPrBooks[b.id]) || 0) : 0;
+
+      const btns = Array.from(row.querySelectorAll('button'));
+      const plusBtn = btns.find(btn => btn.textContent.trim() === '+');
+      const minusBtn = btns.find(btn => btn.textContent.trim() === '-');
+
+      if (plusBtn && !plusBtn.dataset.ivFix) {
+        plusBtn.addEventListener('click', () => {
+          const scroller = modal.querySelector('.modal-body') || modal.querySelector('.modal-box') || modal;
+          const pos = scroller.scrollTop;
+          lastOpenedBookId = bId;
+          setTimeout(() => { scroller.scrollTop = pos; patchModalBooks(); }, 10);
+        });
+        plusBtn.dataset.ivFix = '1';
+      }
+      if (minusBtn && !minusBtn.dataset.ivFix) {
+        minusBtn.addEventListener('click', () => {
+          const scroller = modal.querySelector('.modal-body') || modal.querySelector('.modal-box') || modal;
+          const pos = scroller.scrollTop;
+          setTimeout(() => { scroller.scrollTop = pos; patchModalBooks(); }, 10);
+        });
+        minusBtn.dataset.ivFix = '1';
+      }
+
+      let box = row.querySelector('.iv-rate-box');
+      if (qty > 0 && lastOpenedBookId === bId) {
+        if (!box) {
+          const priceEl = Array.from(row.querySelectorAll('div, span')).find(el => el.textContent.includes('మిగిలిన నిల్వ'));
+          if (priceEl) {
+            box = document.createElement('div');
+            box.className = 'iv-rate-box';
+            box.style.cssText = 'margin-top:5px;display:flex;align-items:center;gap:6px;';
+            const curVal = window.ivTempPrices[bId] !== undefined ? window.ivTempPrices[bId] : '';
+            box.innerHTML = `<span style="font-size:12px;font-weight:800;color:#15803d;">కొత్త రేటు ₹:</span><input type="number" inputmode="numeric" value="${curVal}" placeholder="---" style="width:62px!important;min-width:62px!important;max-width:62px!important;height:32px!important;padding:2px!important;margin:0!important;border:2px solid #15803d!important;border-radius:8px!important;text-align:center!important;font-size:15px!important;font-weight:900!important;color:#15803d!important;background:#f0fdf4!important;" />`;
+            priceEl.insertAdjacentElement('afterend', box);
+            const inp = box.querySelector('input');
+            inp.addEventListener('input', () => {
+              const clean = inp.value.replace(/[^0-9]/g, '').slice(0, 3);
+              inp.value = clean;
+              if (clean !== '') window.ivTempPrices[bId] = Number(clean);
+              else delete window.ivTempPrices[bId];
+            });
+          }
+        }
+      } else if (box) {
+        box.remove();
+      }
+    });
+  }
+
+  // సేవ్ చేసే సమయంలో వేసిన కొత్త రేటును మాత్రమే రికార్డులోకి పంపి, అసలు రేటును సురక్షితంగా ఉంచడం
+  if (typeof window.savePracharam === 'function' && !window.savePracharam._ivWrapped) {
+    const origSave = window.savePracharam;
+    window.savePracharam = function() {
+      const backupPrices = {};
+      if (typeof appData !== 'undefined' && Array.isArray(appData.books)) {
+        appData.books.forEach(b => {
+          if (window.ivTempPrices[b.id] !== undefined) {
+            backupPrices[b.id] = b.price;
+            b.price = window.ivTempPrices[b.id];
+          }
+        });
+      }
+      const res = origSave.apply(this, arguments);
+      if (typeof appData !== 'undefined' && Array.isArray(appData.books)) {
+        Object.keys(backupPrices).forEach(id => {
+          const bk = appData.books.find(x => x.id === id);
+          if (bk) bk.price = backupPrices[id];
+        });
+        if (typeof saveLocalData === 'function') saveLocalData(false);
+      }
+      window.ivTempPrices = {};
+      lastOpenedBookId = null;
+      return res;
+    };
+    window.savePracharam._ivWrapped = true;
+  }
+
+  setInterval(patchModalBooks, 250);
+})();
+</script>
