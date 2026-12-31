@@ -11474,3 +11474,28 @@ window.IV_BOOKS_PART2 = [
   setInterval(patchCampaignSelector, 450);
 })();
 </script>
+<script>
+(function() {
+  if (!window.IV_BOOKS_PART1 || !window.IV_BOOKS_PART2) return;
+  if (localStorage.getItem('iv_100_force_v2') === '1') return;
+  const list100 = [...window.IV_BOOKS_PART1, ...window.IV_BOOKS_PART2].map((b, i) => ({
+    id: 'iv_bk_' + (i + 1), name: b.name, price: 0, stock: 0, pubYear: b.year, pages: b.pages
+  }));
+  let updated = false;
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    try {
+      const obj = JSON.parse(localStorage.getItem(k) || 'null');
+      if (obj && typeof obj === 'object' && Array.isArray(obj.books)) {
+        obj.books = list100;
+        localStorage.setItem(k, JSON.stringify(obj));
+        updated = true;
+      }
+    } catch (e) {}
+  }
+  if (updated) {
+    localStorage.setItem('iv_100_force_v2', '1');
+    setTimeout(() => location.reload(), 200);
+  }
+})();
+</script>
