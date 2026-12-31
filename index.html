@@ -11511,3 +11511,29 @@ window.IV_BOOKS_PART2 = [
   setInterval(patchModalBooks, 60);
 })();
 </script>
+<script>
+(function() {
+  function lockModalScroll(fnName) {
+    if (typeof window[fnName] === 'function' && !window[fnName]._ivScrollWrapped) {
+      const orig = window[fnName];
+      window[fnName] = function() {
+        const modal = document.getElementById('modal-select-books');
+        const divs = modal ? Array.from(modal.querySelectorAll('div')) : [];
+        const saved = divs.map(d => ({ el: d, top: d.scrollTop })).filter(x => x.top > 0);
+        const mTop = modal ? modal.scrollTop : 0;
+        const res = orig.apply(this, arguments);
+        if (modal) {
+          modal.scrollTop = mTop;
+          saved.forEach(x => { if (x.el) x.el.scrollTop = x.top; });
+        }
+        return res;
+      };
+      window[fnName]._ivScrollWrapped = true;
+    }
+  }
+
+  setInterval(() => {
+    ['renderModalBooks', 'renderSelectBooks', 'updatePrBookQty', 'changePrQty', 'filterModalBooks'].forEach(lockModalScroll);
+  }, 300);
+})();
+</script>
