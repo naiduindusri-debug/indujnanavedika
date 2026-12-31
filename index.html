@@ -624,43 +624,7 @@ function toggleQuickAddBox() {
   box.style.display = box.style.display === "none" ? "block" : "none";
 }
 
-function renderSelectBooksList() {
-  const q = normalizeTelugu(document.getElementById("sel-book-search").value);
-  const filtered = (appData.books || []).filter(b => normalizeTelugu(b.name).includes(q));
-  const box = document.getElementById("select-books-list");
-  if (!filtered.length) {
-    box.innerHTML = `<div style="text-align:center;padding:20px;color:var(--muted);">గ్రంథాలు దొరకలేదు. పైన <b>+ కొత్తది</b> నొక్కి జత చేయవచ్చు.</div>`;
-    return;
-  }
-  box.innerHTML = filtered.map(b => {
-    const qty = selectedPrBooks[b.id] || 0;
-    return `
-      <div class="sel-book-item">
-        <div>
-          <div style="font-size:15px;font-weight:700;color:var(--primary);">${b.name}</div>
-          <div style="font-size:12.5px;color:var(--muted);margin-top:2px;">₹${b.price} | నిల్వ: ${b.stock}</div>
-        </div>
-        <div class="qty-controls">
-          <button class="qty-btn" onclick="changeSelQty('${b.id}', -1)">-</button>
-          <span class="qty-val">${qty}</span>
-          <button class="qty-btn plus" onclick="changeSelQty('${b.id}', 1)">+</button>
-        </div>
-      </div>
-    `;
-  }).join("");
-}
 
-function changeSelQty(id, delta) {
-  const box = document.getElementById("select-books-list");
-  const prevTop = box ? box.scrollTop : 0;
-  const cur = selectedPrBooks[id] || 0;
-  const next = Math.max(0, cur + delta);
-  if (next === 0) delete selectedPrBooks[id];
-  else selectedPrBooks[id] = next;
-  renderSelectBooksList();
-  if (box) box.scrollTop = prevTop;
-  updatePrSelectedSummary();
-}
 
 
 function quickAddNewBookToPracharam() {
