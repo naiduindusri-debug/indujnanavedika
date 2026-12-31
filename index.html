@@ -624,6 +624,54 @@ function toggleQuickAddBox() {
   box.style.display = box.style.display === "none" ? "block" : "none";
 }
 
+function renderSelectBooksList() {
+  window.ivStopExternalRateRow = true;
+  window.ivTempPrices = window.ivTempPrices || {};
+  const q = normalizeTelugu(document.getElementById("search-select-book")?.value || "");
+  const filtered = (appData.books || []).filter(b => !q || normalizeTelugu(b.name).includes(q));
+  const box = document.getElementById("select-books-list");
+  if (!filtered.length) {
+    box.innerHTML = `<div style="text-align:center;color:#64748b;padding:24px;font-weight:700;">గ్రంథాలు లేవు</div>`;
+    return;
+  }
+  box.innerHTML = filtered.map(b => {
+    const qty = selectedPrBooks[b.id] || 0;
+    const curTemp = window.ivTempPrices[b.id] !== undefined ? window.ivTempPrices[b.id] : "";
+    const rateBox = qty > 0 ? `
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px;padding:6px 10px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;width:100%;">
+        <span style="font-size:13px;font-weight:800;color:#15803d;white-space:nowrap;">కొత్త రేటు ₹ :</span>
+        <input type="number" inputmode="numeric" value="${curTemp}" placeholder="---"
+          oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,3); if(this.value!==''){window.ivTempPrices['${b.id}']=Number(this.value);}else{delete window.ivTempPrices['${b.id}'];}"
+          style="width:66px;height:32px;padding:2px;border:2px solid #15803d;border-radius:8px;text-align:center;font-size:15px;font-weight:900;color:#15803d;background:#fff;" />
+      </div>` : "";
+    return `
+      <div class="sel-book-item" style="flex-wrap:wrap;">
+        <div style="flex:1;min-width:160px;">
+          <div style="font-size:15px;font-weight:800;color:#0f172a;">${b.name}</div>
+          <div style="font-size:12.5px;color:#475569;font-weight:700;">₹${b.price || 0} • మిగిలిన నిల్వ: ${b.stock || 0}</div>
+        </div>
+        <div class="qty-controls">
+          <button class="qty-btn" onclick="changeSelQty('${b.id}', -1)">-</button>
+          <span class="qty-val">${qty}</span>
+          <button class="qty-btn plus" onclick="changeSelQty('${b.id}', 1)">+</button>
+        </div>
+        ${rateBox}
+      </div>
+    `;
+  }).join("");
+}
+
+function changeSelQty(id, delta) {
+  const box = document.getElementById("select-books-list");
+  const prevTop = box ? box.scrollTop : 0;
+  const cur = selectedPrBooks[id] || 0;
+  const next = Math.max(0, cur + delta);
+  if (next === 0) delete selectedPrBooks[id];
+  else selectedPrBooks[id] = next;
+  renderSelectBooksList();
+  if (box) box.scrollTop = prevTop;
+  updatePrSelectedSummary();
+}
 
 
 
@@ -11793,4 +11841,16 @@ document.addEventListener('pointerdown', function(e) {
     }
   });
 })();
+</script>
+<script>
+setInterval(function() {
+  document.querySelectorAll('.iv-rate-row').forEach(el => el.remove());
+  const sp = document.getElementById('page-settings');
+  if (!sp) return;
+  const note = sp.querySelector('.iv-final-note');
+  const firstYellow = Array.from(sp.querySelectorAll('div')).find(d => (d.textContent || '').trim().startsWith('⬆️ చివరి సేవ్'));
+  if (note && firstYellow && firstYellow.parentNode && note.nextSibling !== firstYellow) {
+    firstYellow.parentNode.insertBefore(note, firstYellow);
+  }
+}, 150);
 </script>
