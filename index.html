@@ -11561,3 +11561,132 @@ window.IV_BOOKS_PART2 = [
 })();
 </script>
 
+<script>
+(function() {
+  const LOCK_KEY = 'iv_locked_remember_num_v1';
+
+  // అందమైన రెడ్ రౌండ్ బార్డర్ పాప్-అప్ హెచ్చరిక
+  function showRedAlertCard(msg) {
+    let ov = document.getElementById('iv-red-alert-ov');
+    if (ov) ov.remove();
+    ov = document.createElement('div');
+    ov.id = 'iv-red-alert-ov';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;z-index:999999;padding:20px;';
+    ov.innerHTML = `
+      <div style="background:#fef2f2;border:2.5px solid #dc2626;border-radius:18px;padding:18px 16px;max-width:330px;width:100%;text-align:center;box-shadow:0 12px 28px rgba(220,38,38,0.28);">
+        <div style="font-size:28px;margin-bottom:6px;">⚠️</div>
+        <div style="font-size:14px;font-weight:900;color:#991b1b;line-height:1.5;margin-bottom:14px;">${msg}</div>
+        <button type="button" id="iv-red-alert-ok" style="background:#dc2626;color:#ffffff;border:none;border-radius:12px;padding:9px 28px;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 3px 8px rgba(220,38,38,0.35);">సరే</button>
+      </div>
+    `;
+    document.body.appendChild(ov);
+    ov.querySelector('#iv-red-alert-ok').onclick = () => ov.remove();
+  }
+
+  // 1. + / - నొక్కినప్పుడు జ్వరం/వణుకుడు లేకుండా స్క్రోల్ లాక్
+  let freezeTop = null;
+  document.addEventListener('pointerdown', function(e) {
+    const list = document.getElementById('select-books-list');
+    if (list && list.contains(e.target) && e.target.closest('button')) {
+      freezeTop = list.scrollTop;
+      setTimeout(() => { freezeTop = null; }, 600);
+    }
+  }, true);
+  setInterval(function() {
+    const list = document.getElementById('select-books-list');
+    if (list && freezeTop !== null && Math.abs(list.scrollTop - freezeTop) > 1) {
+      list.scrollTop = freezeTop;
+    }
+  }, 10);
+
+  // 2. "డేటా & బ్యాకప్ సెట్టింగ్స్" లోని "కోడ్:" బాక్స్ & రెడ్ రౌండ్ బార్డర్ సూచన
+  function cleanBackupCodeLock() {
+    const sp = document.getElementById('page-settings');
+    if (!sp) return;
+
+    const codeLabel = Array.from(sp.querySelectorAll('div, span, label')).find(el =>
+      el.children.length === 0 && (el.textContent || '').includes('కోడ్:')
+    );
+    if (!codeLabel) return;
+
+    const codeRow = codeLabel.parentElement;
+    const idInp = codeRow ? codeRow.querySelector('input') : null;
+    if (!idInp) return;
+
+    const backupCard = codeRow.closest('.card') || codeRow.parentElement;
+    const backupSaveBtn = backupCard ? Array.from(backupCard.querySelectorAll('button')).find(b => (b.textContent || '').includes('సేవ్') && !b.textContent.includes('గూగుల్')) : null;
+
+    if (/^(user_|indu963)/i.test(localStorage.getItem(LOCK_KEY) || '')) {
+      localStorage.removeItem(LOCK_KEY);
+    }
+    const locked = localStorage.getItem(LOCK_KEY) || '';
+
+    const allBtns = backupCard ? Array.from(backupCard.querySelectorAll('button')).filter(b => {
+      const t = b.textContent || '';
+      return t.includes('గూగుల్ షీట్') || t.includes('బ్యాకప్') || t.includes('రీస్టోర్') || t.includes('Save') || t.includes('Restore');
+    }) : [];
+
+    if (backupSaveBtn && !backupSaveBtn.dataset.ivBackupHook) {
+      backupSaveBtn.addEventListener('click', function(e) {
+        if (localStorage.getItem(LOCK_KEY)) return;
+        const val = (idInp.value || '').trim();
+        if (!val || /^(user_|indu963)/i.test(val)) {
+          e.stopImmediatePropagation();
+          showRedAlertCard('దయచేసి ముందుగా కింద బాక్స్‌లో మీకు గుర్తుండే నంబర్ వేసి సేవ్ చేయండి!');
+          idInp.focus();
+          return;
+        }
+        localStorage.setItem(LOCK_KEY, val);
+        localStorage.setItem('iv_permanent_user_phone', val);
+        if (typeof USER_ID_KEY !== 'undefined') localStorage.setItem(USER_ID_KEY, val);
+        setTimeout(cleanBackupCodeLock, 80);
+      }, true);
+      backupSaveBtn.dataset.ivBackupHook = '1';
+    }
+
+    let note = backupCard ? backupCard.querySelector('.iv-final-note') : null;
+    if (!note && codeRow) {
+      note = document.createElement('div');
+      note.className = 'iv-final-note';
+      codeRow.parentNode.insertBefore(note, codeRow);
+    }
+
+    if (!locked) {
+      if (/^(user_|indu963)/i.test(idInp.value.trim())) idInp.value = '';
+      idInp.readOnly = false;
+      idInp.disabled = false;
+      idInp.placeholder = 'మీకు గుర్తుండే నంబర్ వేయండి';
+      idInp.style.cssText += ';color:#0f172a!important;font-weight:800!important;border:2px solid #dc2626!important;border-radius:12px!important;';
+      if (note) {
+        note.style.cssText = 'font-size:12.5px;font-weight:900;color:#b91c1c;background:#fef2f2;border:2px solid #dc2626;padding:9px 12px;border-radius:14px;margin:6px 0 10px 0;text-align:center;line-height:1.45;box-shadow:0 2px 6px rgba(220,38,38,0.12);';
+        note.textContent = '⚠️ ముందుగా కింద బాక్స్‌లో మీకు గుర్తుండే నంబర్ వేసి పైన "సేవ్" నొక్కండి (ఒక్కసారి సేవ్ చేశాక మార్చడానికి వీలుపడదు)';
+      }
+      allBtns.forEach(b => { b.style.filter = 'blur(3.5px)'; b.style.opacity = '0.4'; b.style.pointerEvents = 'none'; });
+    } else {
+      idInp.value = locked;
+      idInp.readOnly = true;
+      idInp.disabled = true;
+      idInp.style.cssText += ';background:#f0fdf4!important;color:#0f172a!important;font-weight:900!important;border:2px solid #15803d!important;border-radius:12px!important;opacity:1!important;';
+      if (typeof USER_ID_KEY !== 'undefined') localStorage.setItem(USER_ID_KEY, locked);
+      if (note) {
+        note.style.cssText = 'font-size:12.5px;font-weight:900;color:#15803d;background:#f0fdf4;border:2px solid #16a34a;padding:9px 12px;border-radius:14px;margin:6px 0 10px 0;text-align:center;line-height:1.45;';
+        note.textContent = '🔒 మీ గుర్తుండే నంబర్ శాశ్వతంగా లాక్ చేయబడింది (మార్చడానికి వీలుపడదు)';
+      }
+      allBtns.forEach(b => { b.style.filter = 'none'; b.style.opacity = '1'; b.style.pointerEvents = 'auto'; });
+    }
+  }
+
+  ['syncToCloud', 'saveToCloud', 'loadFromCloud', 'syncFromCloud'].forEach(fn => {
+    if (typeof window[fn] === 'function' && !window[fn]._ivFinalGuard) {
+      const orig = window[fn];
+      window[fn] = function() {
+        if (!localStorage.getItem(LOCK_KEY)) return;
+        return orig.apply(this, arguments);
+      };
+      window[fn]._ivFinalGuard = true;
+    }
+  });
+
+  setInterval(cleanBackupCodeLock, 250);
+})();
+</script>
