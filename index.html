@@ -650,6 +650,17 @@ function renderSelectBooksList() {
   }).join("");
 }
 
+function changeSelQty(id, delta) {
+  const box = document.getElementById("select-books-list");
+  const prevTop = box ? box.scrollTop : 0;
+  const cur = selectedPrBooks[id] || 0;
+  const next = Math.max(0, cur + delta);
+  if (next === 0) delete selectedPrBooks[id];
+  else selectedPrBooks[id] = next;
+  renderSelectBooksList();
+  if (box) box.scrollTop = prevTop;
+  updatePrSelectedSummary();
+}
 
 
 function quickAddNewBookToPracharam() {
