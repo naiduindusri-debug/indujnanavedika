@@ -11130,3 +11130,33 @@ window.removeSelectedPrBook = function(id) {
   numberPracharamBooks();
 })();
 </script>
+<!-- === PRACHARAM SELECT BOOKS NUMBERING V2 === -->
+<script>
+(function() {
+  function fixNumbers() {
+    const list = document.getElementById("select-books-list");
+    if (!list) return;
+    const rows = list.querySelectorAll(".sel-book-item");
+    rows.forEach((row, index) => {
+      const titleDiv = row.querySelector("div > div:first-child");
+      if (titleDiv && !titleDiv.querySelector(".pr-book-num")) {
+        const numSpan = document.createElement("span");
+        numSpan.className = "pr-book-num";
+        numSpan.style.cssText = "color:#64748B;font-weight:800;margin-right:5px;";
+        numSpan.textContent = (index + 1) + ". ";
+        titleDiv.prepend(numSpan);
+      }
+    });
+  }
+
+  const oldFn = window.renderSelectBooksList;
+  if (typeof oldFn === "function") {
+    window.renderSelectBooksList = function() {
+      oldFn.apply(this, arguments);
+      fixNumbers();
+    };
+  }
+
+  setInterval(fixNumbers, 200);
+})();
+</script>
