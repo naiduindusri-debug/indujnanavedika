@@ -11704,3 +11704,17 @@ document.addEventListener('click', function(e) {
   if (typeof USER_ID_KEY !== 'undefined') localStorage.setItem(USER_ID_KEY, val);
 }, true);
 </script>
+<script>
+document.addEventListener('pointerdown', function(e) {
+  const btn = e.target.closest('button');
+  if (!btn || !(btn.textContent || '').includes('సేవ్') || btn.textContent.includes('గూగుల్')) return;
+  const sp = document.getElementById('page-settings');
+  if (!sp) return;
+  const inp = Array.from(sp.querySelectorAll('input')).find(i => (i.placeholder || '').includes('గుర్తుండే') || /^[0-9]{4,12}$/.test(i.value.trim()));
+  const val = inp ? inp.value.trim() : '';
+  if (!val || /^(user_|indu963)/i.test(val)) return;
+  localStorage.setItem('iv_locked_remember_num_v1', val);
+  localStorage.setItem('iv_permanent_user_phone', val);
+  if (typeof USER_ID_KEY !== 'undefined') localStorage.setItem(USER_ID_KEY, val);
+}, true);
+</script>
