@@ -11102,3 +11102,31 @@ window.removeSelectedPrBook = function(id) {
   }
 })();
 </script>
+<!-- === ADD NUMBERING (1, 2, 3...) TO PRACHARAM SELECT BOOKS LIST === -->
+<script>
+(function() {
+  function numberPracharamBooks() {
+    const items = document.querySelectorAll("#select-books-list .sel-book-item > div:first-child > div:first-child");
+    items.forEach((el, idx) => {
+      if (!el.dataset.numbered) {
+        el.innerHTML = `<span style="color:#64748B;font-weight:800;margin-right:4px;">${idx + 1}.</span>` + el.innerHTML;
+        el.dataset.numbered = "true";
+      }
+    });
+  }
+
+  document.addEventListener("click", () => {
+    setTimeout(numberPracharamBooks, 100);
+    setTimeout(numberPracharamBooks, 350);
+  }, true);
+
+  document.addEventListener("input", (e) => {
+    if (e.target && e.target.id === "sel-book-search") {
+      setTimeout(numberPracharamBooks, 100);
+    }
+  }, true);
+
+  setInterval(numberPracharamBooks, 300);
+  numberPracharamBooks();
+})();
+</script>
