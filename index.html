@@ -11134,3 +11134,60 @@ window.removeSelectedPrBook = function(id) {
   setInterval(addPracharamBookNumbers, 300);
 })();
 </script>
+<!-- === SAFE AUTO RESTORE & AUTO SAVE FOR ALL USERS === -->
+<script>
+(function() {
+  let autoRestored = false;
+  let hasSavedOffline = false;
+
+  // 1. యాప్ ఓపెన్ చేయగానే డేటా 0 ఉంటే, నెట్ ఉంటే ఆటోమేటిక్‌గా గూగుల్ షీట్ నుండి తెచ్చుకోవడం
+  function autoFetchData() {
+    if (autoRestored || !navigator.onLine) return;
+
+    const bodyText = document.body.innerText || "";
+    const isZero = bodyText.includes("గ్రంథ రకాలు\n0") || bodyText.includes("గ్రంథ రకాలు 0");
+
+    if (isZero) {
+      const restoreBtn = Array.from(document.querySelectorAll("button")).find(
+        b => b.textContent && b.textContent.includes("Restore")
+      );
+      if (restoreBtn) {
+        autoRestored = true;
+        restoreBtn.click();
+      }
+    }
+  }
+
+  setTimeout(autoFetchData, 2000);
+  setTimeout(autoFetchData, 4500);
+
+  // 2. నెట్ లేనప్పుడు ప్రచారం నమోదు చేశామో లేదో గుర్తుపెట్టుకోవడం
+  document.addEventListener("click", function(e) {
+    const btn = e.target.closest("button");
+    if (btn && btn.textContent && btn.textContent.includes("సేవ్ చేయండి")) {
+      if (!navigator.onLine) {
+        hasSavedOffline = true;
+      }
+    }
+  }, true);
+
+  // 3. నెట్ లేకుండా సేవ్ చేసిన తర్వాత, నెట్ రాగానే ఆటోమేటిక్‌గా గూగుల్ షీట్‌కు పంపడం
+  window.addEventListener("online", function() {
+    if (!hasSavedOffline) return;
+    setTimeout(function() {
+      const bodyText = document.body.innerText || "";
+      const isZero = bodyText.includes("గ్రంథ రకాలు\n0") || bodyText.includes("గ్రంథ రకాలు 0");
+
+      if (!isZero) {
+        const saveBtn = Array.from(document.querySelectorAll("button")).find(
+          b => b.textContent && b.textContent.includes("Save to Cloud")
+        );
+        if (saveBtn) {
+          hasSavedOffline = false;
+          saveBtn.click();
+        }
+      }
+    }, 2500);
+  });
+})();
+</script>
