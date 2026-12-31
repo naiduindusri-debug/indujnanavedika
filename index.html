@@ -11103,3 +11103,34 @@ window.removeSelectedPrBook = function(id) {
 })();
 </script>
 
+<!-- === PRACHARAM SELECT BOOKS NUMBERING & CACHE CLEAR === -->
+<script>
+(function() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(function(regs) {
+      for (let r of regs) r.unregister();
+    });
+  }
+
+  function addPracharamBookNumbers() {
+    const list = document.getElementById("select-books-list");
+    if (!list) return;
+    const items = list.querySelectorAll(".sel-book-item");
+    items.forEach((item, idx) => {
+      const titleBox = item.querySelector("div > div:first-child");
+      if (!titleBox) return;
+      if (!titleBox.querySelector(".pr-num-tag")) {
+        const num = document.createElement("span");
+        num.className = "pr-num-tag";
+        num.style.cssText = "color:#64748B;font-weight:800;margin-right:5px;";
+        num.textContent = (idx + 1) + ". ";
+        titleBox.prepend(num);
+      } else {
+        titleBox.querySelector(".pr-num-tag").textContent = (idx + 1) + ". ";
+      }
+    });
+  }
+
+  setInterval(addPracharamBookNumbers, 300);
+})();
+</script>
