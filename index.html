@@ -11499,3 +11499,41 @@ window.IV_BOOKS_PART2 = [
   }
 })();
 </script>
+<script>
+(function() {
+  if (!window.IV_BOOKS_PART1 || !window.IV_BOOKS_PART2) return;
+  const FULL_100 = [...window.IV_BOOKS_PART1, ...window.IV_BOOKS_PART2].map((b, i) => ({
+    id: 'iv_bk_' + (i + 1),
+    name: b.name,
+    price: 0,
+    stock: 0,
+    pubYear: b.year,
+    pages: b.pages
+  }));
+
+  function injectBooksDirectly() {
+    if (localStorage.getItem('iv_100_final_ok') === '1') return;
+    let saved = false;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      try {
+        const val = JSON.parse(localStorage.getItem(k) || 'null');
+        if (val && typeof val === 'object' && ('books' in val || 'records' in val || 'settings' in val)) {
+          val.books = FULL_100;
+          localStorage.setItem(k, JSON.stringify(val));
+          saved = true;
+        }
+      } catch (e) {}
+    }
+    if (!saved) {
+      localStorage.setItem('ijv_data_v1', JSON.stringify({ books: FULL_100, records: [], settings: {} }));
+    }
+    if (window.db && Array.isArray(window.db.books)) window.db.books = FULL_100;
+    if (window.state && Array.isArray(window.state.books)) window.state.books = FULL_100;
+    localStorage.setItem('iv_100_final_ok', '1');
+    setTimeout(() => location.reload(), 300);
+  }
+
+  setTimeout(injectBooksDirectly, 1200);
+})();
+</script>
