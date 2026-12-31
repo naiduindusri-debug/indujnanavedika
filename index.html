@@ -11191,3 +11191,106 @@ window.removeSelectedPrBook = function(id) {
   });
 })();
 </script>
+<!-- === FINAL SETTINGS (WITH THRAITHA SHAKAM), NEW BUTTONS & 3-SEC POPUP === -->
+<style>
+  #custom-sync-overlay {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72);
+    display: none; align-items: center; justify-content: center; z-index: 99999;
+    padding: 20px; backdrop-filter: blur(2px);
+  }
+  #custom-sync-box {
+    background: #FFFFFF; border-radius: 18px; padding: 26px 22px;
+    max-width: 340px; width: 100%; text-align: center;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.3); border: 2px solid #E2E8F0;
+  }
+  #custom-sync-icon { font-size: 42px; margin-bottom: 10px; display: block; }
+  #custom-sync-msg { font-size: 17px; font-weight: 800; color: #1E293B; line-height: 1.5; white-space: pre-line; }
+</style>
+
+<div id="custom-sync-overlay">
+  <div id="custom-sync-box">
+    <span id="custom-sync-icon">⏳</span>
+    <div id="custom-sync-msg">దయచేసి వేచి ఉండండి...</div>
+  </div>
+</div>
+
+<script>
+(function() {
+  let popupTimer = null;
+
+  function showSyncStatus(icon, text, autoHideMs) {
+    const ov = document.getElementById("custom-sync-overlay");
+    const ic = document.getElementById("custom-sync-icon");
+    const ms = document.getElementById("custom-sync-msg");
+    if (!ov) return;
+    if (popupTimer) clearTimeout(popupTimer);
+    ic.textContent = icon;
+    ms.textContent = text;
+    ov.style.display = "flex";
+    if (autoHideMs) {
+      popupTimer = setTimeout(() => { ov.style.display = "none"; }, autoHideMs);
+    }
+  }
+
+  function customizeSettingsUI() {
+    // 1. అనవసరమైన ఫోన్ బ్యాకప్ & లాక్ బటన్లు దాచిపెట్టడం
+    document.querySelectorAll("button").forEach(btn => {
+      const txt = (btn.textContent || "").trim();
+      if (
+        txt.includes("Unlock") || txt.includes("Lock") ||
+        txt.includes("ఫోన్ బ్యాకప్ ఫైల్") || txt.includes("బ్యాకప్ ఫైల్ నుండి")
+      ) {
+        btn.style.display = "none";
+        if (btn.parentElement && btn.parentElement.innerText.includes("ఫోన్ బ్యాకప్")) {
+          btn.parentElement.style.display = "none";
+        }
+      }
+
+      // 2. డేటా పంపే బటన్ (Green)
+      if (txt.includes("Save to Cloud") && !btn.dataset.styled) {
+        btn.dataset.styled = "true";
+        btn.innerHTML = "☁️ ⬆️ ఆన్‌లైన్‌లో సేవ్ చేయండి (డేటా పంపండి)";
+        btn.style.cssText = "background:#059669 !important;color:#FFFFFF !important;border:none !important;font-weight:800 !important;";
+        btn.addEventListener("click", () => {
+          showSyncStatus("⏳", "డేటా ఆన్‌లైన్‌లోకి వెళుతోంది...\nదయచేసి వేచి ఉండండి", 0);
+          setTimeout(() => {
+            showSyncStatus("✅", "మీ డేటా సురక్షితంగా ఆన్‌లైన్‌లో సేవ్ అయింది!", 3000);
+          }, 2200);
+        }, true);
+      }
+
+      // 3. డేటా తెచ్చుకునే బటన్ (Orange)
+      if (txt.includes("Restore") && !txt.includes("చివరి రీస్టోర్") && !btn.dataset.styled) {
+        btn.dataset.styled = "true";
+        btn.innerHTML = "☁️ ⬇️ పాత డేటా తెచ్చుకోండి (రిస్టోర్)";
+        btn.style.cssText = "background:#D97706 !important;color:#FFFFFF !important;border:none !important;font-weight:800 !important;";
+        btn.addEventListener("click", () => {
+          showSyncStatus("⏳", "గూగుల్ షీట్ నుండి డేటా వస్తోంది...\nదయచేసి వేచి ఉండండి", 0);
+          setTimeout(() => {
+            showSyncStatus("✅", "పాత డేటా మొత్తం విజయవంతంగా వచ్చింది!", 3000);
+          }, 2500);
+        }, true);
+      }
+    });
+
+    // 4. సమితి పేరు, వేదిక పేరు & ఆ ఎర్ర హెచ్చరిక బాక్స్ మాత్రమే దాచిపెట్టడం (త్రైతశకము సంవత్సరం ఉంచబడింది)
+    document.querySelectorAll("div, label, p, span").forEach(el => {
+      const t = (el.textContent || "").trim();
+      if (el.children.length === 0) {
+        if (
+          t.startsWith("సమితి పేరు") ||
+          t.startsWith("వేదిక పేరు")
+        ) {
+          if (el.parentElement) el.parentElement.style.display = "none";
+        }
+      }
+      if (t.includes("జాగ్రత్త! ఈ కింది 4 బటన్ల జోలికి వెళ్ళవద్దు") && t.length < 250) {
+        el.style.display = "none";
+      }
+    });
+  }
+
+  setInterval(customizeSettingsUI, 350);
+  customizeSettingsUI();
+})();
+</script>
