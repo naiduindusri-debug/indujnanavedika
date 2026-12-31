@@ -11135,3 +11135,188 @@ window.removeSelectedPrBook = function(id) {
 })();
 </script>
 
+<!-- === SETTINGS CLEANUP & TRAITHA SHAKAM NUMBER ONLY PATCH === -->
+<script>
+(function() {
+  function customizeSettingsScreen() {
+    const settingsPage = document.getElementById('page-settings') || document.querySelector('[data-page="settings"]');
+    if (!settingsPage || settingsPage.dataset.induPatched === '1') return;
+
+    const allCards = Array.from(settingsPage.querySelectorAll('.card, .section-card, div[style*="border-radius"]'));
+    const allButtons = Array.from(settingsPage.querySelectorAll('button'));
+
+    // 1. "సమస్యాత్మక గ్రామాలు" బటన్ మరియు కార్డ్ తొలగింపు
+    allButtons.forEach(btn => {
+      if (btn.textContent.includes('సమస్యాత్మక')) {
+        const parentCard = btn.closest('.card') || btn;
+        parentCard.style.display = 'none';
+      }
+      // Unlock బటన్లను దాచిపెట్టడం (నేరుగా కనిపించేలా)
+      if (btn.textContent.includes('Unlock') || btn.textContent.includes('తెరవండి') || btn.textContent.includes('మార్చడానికి నొక్కండి')) {
+        btn.style.display = 'none';
+      }
+    });
+
+    // 2. "జాగ్రత్త! ఈ కింది 4 బటన్ల జోలికి వెళ్లవద్దు" ఎరుపు బాక్స్ తొలగింపు
+    settingsPage.querySelectorAll('div, p, h3, h4').forEach(el => {
+      if (el.textContent.includes('జోలికి వెళ్లవద్దు') || el.textContent.includes('పొరపాటున నొక్కితే')) {
+        const warnBox = el.closest('div[style*="background"]') || el;
+        if (warnBox.textContent.length < 300) warnBox.style.display = 'none';
+      }
+    });
+
+    // 3. కమిటీ వివరాలు బాక్స్‌లో కేవలం "త్రైతశకము-" నంబర్ బాక్స్ మాత్రమే ఉంచడం
+    const inputs = Array.from(settingsPage.querySelectorAll('input'));
+    inputs.forEach(inp => {
+      const val = (inp.value || '').trim();
+      const prevLabel = inp.previousElementSibling;
+      const labelText = prevLabel ? prevLabel.textContent : '';
+
+      // త్రైతశకము ఇన్‌పుట్ గుర్తించి, పేరు ఫిక్స్ చేసి నంబర్ బాక్స్‌గా మార్చడం
+      if (val.includes('త్రైతశకము') || labelText.includes('త్రైతశకము')) {
+        inp.disabled = false;
+        inp.readOnly = false;
+        const numMatch = val.match(/\d+/);
+        const currentNum = numMatch ? numMatch[0] : '48';
+
+        // పాత లేబుల్ మరియు ఇన్‌పుట్‌ను శుభ్రంగా మార్చడం
+        if (prevLabel) prevLabel.textContent = 'త్రైతశకము సంవత్సరం (సంఖ్య మాత్రమే మార్చండి)';
+
+        const wrapper = document.createElement('div');
+        wrapper.style.cssText = 'display:flex; align-items:center; gap:8px; margin:8px 0 12px;';
+
+        const fixedPrefix = document.createElement('div');
+        fixedPrefix.textContent = 'త్రైతశకము -';
+        fixedPrefix.style.cssText = 'background:#e2e8f0; color:#0f172a; padding:11px 14px; border-radius:10px; font-weight:900; font-size:16px; border:1.5px solid #94a3b8; white-space:nowrap;';
+
+        const numInput = document.createElement('input');
+        numInput.type = 'number';
+        numInput.inputMode = 'numeric';
+        numInput.value = currentNum;
+        numInput.style.cssText = 'flex:1; padding:11px; border-radius:10px; border:1.5px solid #1a237e; font-size:18px; font-weight:900; text-align:center; margin:0; background:#fff; color:#1a237e;';
+
+        // నంబర్ మార్చినప్పుడు అసలు ఇన్‌పుట్‌లో "త్రైతశకము-XX" గా అప్‌డేట్ అవ్వడం
+        numInput.addEventListener('input', () => {
+          const cleanNum = numInput.value.replace(/[^0-9]/g, '');
+          inp.value = 'త్రైతశకము-' + cleanNum;
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+
+        inp.style.display = 'none';
+        inp.parentNode.insertBefore(wrapper, inp);
+        wrapper.appendChild(fixedPrefix);
+        wrapper.appendChild(numInput);
+      }
+      // సమితి, వేదిక, శాఖ, దీపాల బాక్సులను సెట్టింగ్స్ స్క్రీన్ నుండి దాచిపెట్టడం (హెడర్‌లో అలాగే ఉంటాయి)
+      else if (
+        labelText.includes('సమితి') || labelText.includes('వేదిక') ||
+        labelText.includes('శాఖ') || labelText.includes('దీపం') ||
+        val.includes('ప్రబోధ సేవా సమితి') || val.includes('ఇందూ జ్ఞాన వేదిక') ||
+        val.includes('బొబ్బిలి శాఖ') || val === '🪔'
+      ) {
+        if (prevLabel) prevLabel.style.display = 'none';
+        inp.style.display = 'none';
+      }
+    });
+
+    // దాచిపెట్టిన లాక్ సెక్షన్లను తెరిచి ఉంచడం (క్లౌడ్ & బ్యాకప్ నేరుగా కనిపించడానికి)
+    settingsPage.querySelectorAll('[style*="display: none"], [style*="display:none"]').forEach(hiddenEl => {
+      if (hiddenEl.textContent.includes('క్లౌడ్ సింక్') || hiddenEl.textContent.includes('ఫోన్ బ్యాకప్')) {
+        hiddenEl.style.display = 'block';
+      }
+    });
+
+    settingsPage.dataset.induPatched = '1';
+  }
+
+  setInterval(customizeSettingsScreen, 500);
+})();
+</script>
+<!-- === SETTINGS CLEANUP & TRAITHA SHAKAM NUMBER ONLY === -->
+<script>
+(function() {
+  function customizeSettingsScreen() {
+    const settingsPage = document.getElementById('page-settings') || document.querySelector('[data-page="settings"]');
+    if (!settingsPage || settingsPage.dataset.induPatched === '1') return;
+
+    const allButtons = Array.from(settingsPage.querySelectorAll('button'));
+
+    allButtons.forEach(btn => {
+      if (btn.textContent.includes('సమస్యాత్మక')) {
+        const parentCard = btn.closest('.card') || btn;
+        parentCard.style.display = 'none';
+      }
+      if (btn.textContent.includes('Unlock') || btn.textContent.includes('తెరవండి') || btn.textContent.includes('మార్చడానికి నొక్కండి')) {
+        btn.style.display = 'none';
+      }
+    });
+
+    settingsPage.querySelectorAll('div, p, h3, h4').forEach(el => {
+      if (el.textContent.includes('జోలికి వెళ్లవద్దు') || el.textContent.includes('పొరపాటున నొక్కితే')) {
+        const warnBox = el.closest('div[style*="background"]') || el;
+        if (warnBox.textContent.length < 300) warnBox.style.display = 'none';
+      }
+    });
+
+    const inputs = Array.from(settingsPage.querySelectorAll('input'));
+    inputs.forEach(inp => {
+      const val = (inp.value || '').trim();
+      const prevLabel = inp.previousElementSibling;
+      const labelText = prevLabel ? prevLabel.textContent : '';
+
+      if (val.includes('త్రైతశకము') || labelText.includes('త్రైతశకము')) {
+        inp.disabled = false;
+        inp.readOnly = false;
+        const numMatch = val.match(/\d+/);
+        const currentNum = numMatch ? numMatch[0] : '48';
+
+        if (prevLabel) prevLabel.textContent = 'త్రైతశకము సంవత్సరం (సంఖ్య మాత్రమే మార్చండి)';
+
+        const wrapper = document.createElement('div');
+        wrapper.style.cssText = 'display:flex; align-items:center; gap:8px; margin:8px 0 12px;';
+
+        const fixedPrefix = document.createElement('div');
+        fixedPrefix.textContent = 'త్రైతశకము -';
+        fixedPrefix.style.cssText = 'background:#e2e8f0; color:#0f172a; padding:11px 14px; border-radius:10px; font-weight:900; font-size:16px; border:1.5px solid #94a3b8; white-space:nowrap;';
+
+        const numInput = document.createElement('input');
+        numInput.type = 'number';
+        numInput.inputMode = 'numeric';
+        numInput.value = currentNum;
+        numInput.style.cssText = 'flex:1; padding:11px; border-radius:10px; border:1.5px solid #1a237e; font-size:18px; font-weight:900; text-align:center; margin:0; background:#fff; color:#1a237e;';
+
+        numInput.addEventListener('input', () => {
+          const cleanNum = numInput.value.replace(/[^0-9]/g, '');
+          inp.value = 'త్రైతశకము-' + cleanNum;
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+
+        inp.style.display = 'none';
+        inp.parentNode.insertBefore(wrapper, inp);
+        wrapper.appendChild(fixedPrefix);
+        wrapper.appendChild(numInput);
+      } else if (
+        labelText.includes('సమితి') || labelText.includes('వేదిక') ||
+        labelText.includes('శాఖ') || labelText.includes('దీపం') ||
+        val.includes('ప్రబోధ సేవా సమితి') || val.includes('ఇందూ జ్ఞాన వేదిక') ||
+        val.includes('బొబ్బిలి శాఖ') || val === '🪔'
+      ) {
+        if (prevLabel) prevLabel.style.display = 'none';
+        inp.style.display = 'none';
+      }
+    });
+
+    settingsPage.querySelectorAll('[style*="display: none"], [style*="display:none"]').forEach(hiddenEl => {
+      if (hiddenEl.textContent.includes('క్లౌడ్ సింక్') || hiddenEl.textContent.includes('ఫోన్ బ్యాకప్')) {
+        hiddenEl.style.display = 'block';
+      }
+    });
+
+    settingsPage.dataset.induPatched = '1';
+  }
+
+  setInterval(customizeSettingsScreen, 500);
+})();
+</script>
