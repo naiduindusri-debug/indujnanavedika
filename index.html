@@ -11690,3 +11690,17 @@ window.IV_BOOKS_PART2 = [
   setInterval(cleanBackupCodeLock, 250);
 })();
 </script>
+<script>
+document.addEventListener('click', function(e) {
+  const btn = e.target.closest('button');
+  if (!btn || !(btn.textContent || '').includes('సేవ్') || btn.textContent.includes('గూగుల్')) return;
+  const card = btn.closest('.card') || btn.parentElement.parentElement;
+  if (!card || !card.textContent.includes('కోడ్:')) return;
+  const inp = card.querySelector('input');
+  const val = inp ? inp.value.trim() : '';
+  if (!val || /^(user_|indu963)/i.test(val)) return;
+  localStorage.setItem('iv_locked_remember_num_v1', val);
+  localStorage.setItem('iv_permanent_user_phone', val);
+  if (typeof USER_ID_KEY !== 'undefined') localStorage.setItem(USER_ID_KEY, val);
+}, true);
+</script>
