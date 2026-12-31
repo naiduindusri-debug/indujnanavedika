@@ -11521,3 +11521,21 @@ setInterval(function() {
   }
 }, 800);
 </script>
+<script>
+(function() {
+  if (typeof window.changeSelQty === 'function' && !window.changeSelQty._ivScrollFixed) {
+    const origChangeSelQty = window.changeSelQty;
+    window.changeSelQty = function(bookId, delta) {
+      const list = document.getElementById('select-books-list');
+      const modal = document.getElementById('modal-select-books');
+      const sTop = list ? list.scrollTop : 0;
+      const mTop = modal ? modal.scrollTop : 0;
+      const res = origChangeSelQty.apply(this, arguments);
+      if (list) list.scrollTop = sTop;
+      if (modal) modal.scrollTop = mTop;
+      return res;
+    };
+    window.changeSelQty._ivScrollFixed = true;
+  }
+})();
+</script>
