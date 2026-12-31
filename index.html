@@ -11537,3 +11537,24 @@ window.IV_BOOKS_PART2 = [
   setTimeout(injectBooksDirectly, 1200);
 })();
 </script>
+<script>
+(function() {
+  function applyToRealAppData() {
+    if (!window.IV_BOOKS_PART1 || !window.IV_BOOKS_PART2 || typeof appData === 'undefined') return;
+    if (localStorage.getItem('iv_100_real_saved') === '1') return;
+    const list100 = [...window.IV_BOOKS_PART1, ...window.IV_BOOKS_PART2].map((b, i) => ({
+      id: 'iv_bk_' + (i + 1),
+      name: b.name,
+      price: 0,
+      stock: 0,
+      pubYear: b.year,
+      pages: b.pages
+    }));
+    appData.books = list100;
+    if (typeof saveLocalData === 'function') saveLocalData(false);
+    if (typeof refreshAllUI === 'function') refreshAllUI();
+    localStorage.setItem('iv_100_real_saved', '1');
+  }
+  setInterval(applyToRealAppData, 500);
+})();
+</script>
