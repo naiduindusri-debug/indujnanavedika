@@ -11511,3 +11511,27 @@ window.IV_BOOKS_PART2 = [
   setInterval(patchModalBooks, 60);
 })();
 </script>
+<script>
+(function() {
+  let savedTop = 0;
+  let freezeUntil = 0;
+  document.addEventListener('pointerdown', function(e) {
+    const modal = document.getElementById('modal-select-books');
+    if (modal && modal.contains(e.target) && e.target.tagName === 'BUTTON') {
+      const box = Array.from(modal.querySelectorAll('div')).find(d => d.scrollHeight > d.clientHeight + 20) || modal;
+      savedTop = box.scrollTop;
+      freezeUntil = Date.now() + 400;
+    }
+  }, true);
+  setInterval(function() {
+    const modal = document.getElementById('modal-select-books');
+    if (!modal || getComputedStyle(modal).display === 'none') return;
+    const box = Array.from(modal.querySelectorAll('div')).find(d => d.scrollHeight > d.clientHeight + 20) || modal;
+    if (Date.now() <= freezeUntil) {
+      if (Math.abs(box.scrollTop - savedTop) > 1) box.scrollTop = savedTop;
+    } else {
+      savedTop = box.scrollTop;
+    }
+  }, 20);
+})();
+</script>
