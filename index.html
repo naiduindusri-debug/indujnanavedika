@@ -11512,3 +11512,12 @@ window.IV_BOOKS_PART2 = [
 })();
 </script>
 
+<script>
+setInterval(function() {
+  if (typeof appData !== 'undefined' && (!appData.books || appData.books.length < 5) && window.IV_BOOKS_PART1 && window.IV_BOOKS_PART2) {
+    appData.books = [...window.IV_BOOKS_PART1, ...window.IV_BOOKS_PART2].map((b, i) => ({ id: 'iv_bk_' + (i + 1), name: b.name, price: 0, stock: 0, pubYear: b.year, pages: b.pages }));
+    if (typeof saveLocalData === 'function') saveLocalData(false);
+    if (typeof refreshAllUI === 'function') refreshAllUI();
+  }
+}, 800);
+</script>
