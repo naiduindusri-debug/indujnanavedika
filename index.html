@@ -11294,3 +11294,55 @@ window.removeSelectedPrBook = function(id) {
   customizeSettingsUI();
 })();
 </script>
+<!-- === FIX BLANK SETTINGS PAGE & SAFE HIDE === -->
+<script>
+(function() {
+  function fixSettingsVisibility() {
+    // 1. పొరపాటున దాగిపోయిన ప్రధాన సెట్టింగ్స్ పేజీని మళ్ళీ చూపించడం
+    document.querySelectorAll("div").forEach(d => {
+      if (d.style.display === "none" && d.innerText && d.innerText.includes("గూగుల్ క్లౌడ్ సింక్")) {
+        d.style.display = "block";
+      }
+    });
+
+    // 2. కేవలం ఫోన్ బ్యాకప్ కార్డును మాత్రమే సురక్షితంగా దాచడం
+    document.querySelectorAll("div").forEach(card => {
+      const txt = card.innerText || "";
+      if (
+        txt.includes("ఫోన్ బ్యాకప్ & రీస్టోర్") &&
+        !txt.includes("గూగుల్ క్లౌడ్ సింక్") &&
+        txt.length < 200
+      ) {
+        card.style.display = "none";
+      }
+    });
+
+    // 3. కేవలం ఎర్ర హెచ్చరిక బాక్స్‌ను మాత్రమే సురక్షితంగా దాచడం
+    document.querySelectorAll("div").forEach(box => {
+      const txt = box.innerText || "";
+      if (
+        txt.includes("జాగ్రత్త! ఈ కింది 4 బటన్ల జోలికి వెళ్ళవద్దు") &&
+        !txt.includes("గూగుల్ క్లౌడ్ సింక్") &&
+        txt.length < 250
+      ) {
+        box.style.display = "none";
+      }
+    });
+
+    // 4. సమితి పేరు & వేదిక పేరు బాక్సులను మాత్రమే దాచడం (త్రైతశకము అలాగే ఉంటుంది)
+    document.querySelectorAll("label, div, p, span").forEach(el => {
+      if (el.children.length === 0) {
+        const t = (el.textContent || "").trim();
+        if (t.startsWith("సమితి పేరు") || t.startsWith("వేదిక పేరు")) {
+          if (el.parentElement && !el.parentElement.innerText.includes("త్రైతశకము")) {
+            el.parentElement.style.display = "none";
+          }
+        }
+      }
+    });
+  }
+
+  setInterval(fixSettingsVisibility, 300);
+  fixSettingsVisibility();
+})();
+</script>
