@@ -11134,3 +11134,120 @@ window.removeSelectedPrBook = function(id) {
   setInterval(addPracharamBookNumbers, 300);
 })();
 </script>
+<script>
+(function() {
+  if (!document.getElementById('iv-v12-st')) {
+    var st = document.createElement('style');
+    st.id = 'iv-v12-st';
+    st.textContent = '#page-settings .iv-card{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;border:1.5px solid #cbd5e1;box-shadow:0 3px 10px rgba(26,35,126,0.08)}#page-settings .iv-title{font-size:15px;font-weight:900;color:#1a237e;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid #fef3c7;display:flex;align-items:center;justify-content:space-between;gap:6px}#page-settings .iv-blur-area{transition:all 0.25s ease}#page-settings .iv-blur-area.locked{filter:blur(0.7px);opacity:0.65;pointer-events:none;user-select:none}#page-settings .iv-row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px;background:#f8fafc;padding:9px 10px;border-radius:12px;border:1px solid #e2e8f0}#page-settings .iv-lbl{font-size:13px;font-weight:800;color:#1e293b;flex:1}#page-settings .iv-pfx{background:#e0e7ff;color:#1a237e;padding:8px 9px;border-radius:8px;font-weight:900;font-size:13px;border:1.5px solid #93c5fd;white-space:nowrap}#page-settings .iv-num{width:64px!important;min-width:64px!important;max-width:64px!important;height:38px!important;text-align:center!important;font-size:16px!important;font-weight:900!important;border-radius:8px!important;border:2px solid #d97706!important;background:#fff!important;color:#1a237e!important;padding:2px!important;margin:0!important}#page-settings .iv-id{flex:1;min-width:130px!important;height:38px!important;font-size:14px!important;font-weight:900!important;border-radius:8px!important;border:2px solid #d97706!important;background:#fff!important;color:#1a237e!important;padding:4px 7px!important;margin:0!important}#page-settings #ivTopToggle,#page-settings #ivMasterBtn{display:inline-flex!important;visibility:visible!important;opacity:1!important;width:auto!important;flex:none!important;padding:8px 12px!important;font-size:12px!important;font-weight:800!important;border-radius:8px!important;border:none!important;background:linear-gradient(135deg,#d97706,#b45309)!important;color:#fff!important;align-items:center!important;justify-content:center!important;cursor:pointer!important;margin:0!important;white-space:nowrap!important}#page-settings #ivTopToggle.save-mode,#page-settings #ivMasterBtn.save-mode{background:linear-gradient(135deg,#15803d,#166534)!important}#page-settings .iv-act-btn{width:100%!important;padding:12px!important;font-size:14px!important;font-weight:800!important;border-radius:10px!important;border:none!important;color:#fff!important;margin-bottom:10px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;cursor:pointer!important}#page-settings .iv-act-btn:disabled{opacity:0.55!important;filter:grayscale(60%)!important;cursor:not-allowed!important}#page-settings .iv-navy{background:linear-gradient(135deg,#1a237e,#283593)!important}#page-settings .iv-green{background:linear-gradient(135deg,#15803d,#166534)!important}#page-settings .iv-amber{background:linear-gradient(135deg,#d97706,#b45309)!important}#page-settings .iv-teal{background:linear-gradient(135deg,#0f766e,#115e59)!important}.iv-hist-line{padding:7px 8px;border-radius:8px;background:#fffbeb;border:1px solid #fde047;font-size:12px;font-weight:800;color:#854d0e;margin-bottom:6px;cursor:pointer}.iv-hist-line:active{background:#fef3c7}';
+    document.head.appendChild(st);
+  }
+})();
+</script>
+<script>
+window.ivHelpers = {
+  getAppObj: function() {
+    for (const k of ['ijv_data_v1', 'indu_data', 'appData']) {
+      try { const v = JSON.parse(localStorage.getItem(k) || 'null'); if (v && Array.isArray(v.books)) return { key: k, obj: v }; } catch (e) {}
+    }
+    return null;
+  },
+  nowStamp: function() {
+    const d = new Date(), dd = String(d.getDate()).padStart(2,'0'), mm = String(d.getMonth()+1).padStart(2,'0');
+    let h = d.getHours(), ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12;
+    return dd + '/' + mm + ', ' + String(h).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ' ' + ap;
+  },
+  showBooksModal: function(title, books) {
+    let m = document.getElementById('ivBooksModal');
+    if (!m) {
+      m = document.createElement('div'); m.id = 'ivBooksModal';
+      m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px;';
+      document.body.appendChild(m);
+    }
+    const list = (books && books.length) ? books.map((b, idx) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;"><span style="font-weight:800;color:#0f172a;">${idx+1}. ${b.name}</span><span style="font-weight:900;color:#15803d;white-space:nowrap;">₹${b.price} | స్టాక్: ${b.stock}</span></div>`).join('') : '<div style="padding:16px;text-align:center;color:#64748b;font-weight:700;">గ్రంథాల వివరాలు లేవు</div>';
+    m.innerHTML = `<div style="background:#fff;border-radius:16px;width:100%;max-width:440px;max-height:80vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 25px rgba(0,0,0,0.3);"><div style="background:#1a237e;color:#fff;padding:12px 14px;font-weight:900;font-size:15px;display:flex;justify-content:space-between;align-items:center;"><span>${title}</span><button type="button" onclick="document.getElementById('ivBooksModal').style.display='none'" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:4px 10px;font-weight:900;width:auto!important;">✕</button></div><div style="overflow-y:auto;padding:6px;">${list}</div></div>`;
+    m.style.display = 'flex';
+  },
+  realApkDownload: async function() {
+    const raw = localStorage.getItem('ijv_data_v1') || localStorage.getItem('indu_data') || JSON.stringify(localStorage);
+    const fname = 'InduJnanaVedika_' + new Date().toISOString().slice(0,10) + '.json';
+    try {
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem) {
+        await window.Capacitor.Plugins.Filesystem.writeFile({ path: fname, data: raw, directory: 'DOCUMENTS', encoding: 'utf8' });
+        return '✅ ఫోన్ Documents ఫోల్డర్‌లో "' + fname + '" సేవ్ అయింది!';
+      }
+    } catch (e) {}
+    try {
+      const file = new File([new Blob([raw], { type: 'application/json' })], fname, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'ఇందూ జ్ఞాన వేదిక బ్యాకప్' });
+        return '✅ బ్యాకప్ ఫైల్ షేర్/సేవ్ పూర్తయింది!';
+      }
+    } catch (e) {}
+    const a = document.createElement('a'); a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(raw); a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+    return '✅ "' + fname + '" డౌన్‌లోడ్ అయింది!';
+  }
+};
+</script>
+<script>
+(function() {
+  function buildV12() {
+    const page = document.getElementById('page-settings');
+    if (!page || page.dataset.ivV12 === '1' || !window.ivHelpers) return;
+    const inps = Array.from(page.querySelectorAll('input')), btns = Array.from(page.querySelectorAll('button'));
+    if (inps.length < 3 || btns.length < 3) return;
+    let oYear = inps.find(i => (i.value||'').includes('త్రైతశకము')) || inps[0];
+    let oLimit = inps.find(i => i.type === 'number') || inps[5] || inps[1];
+    let oUser = inps.find(i => /^\d{10}$/.test((i.value||'').trim()) || (i.value||'').startsWith('USER_')) || inps[6] || inps[inps.length - 1];
+    const sBtns = btns.filter(b => b.textContent.includes('సేవ్ చేయండి'));
+    const bSaveY = sBtns[0] || null, bSaveL = sBtns[1] || sBtns[0] || null;
+    const bCloudS = btns.find(b => b.textContent.includes('పంపండి') || b.textContent.includes('Cloud'));
+    const bCloudR = btns.find(b => b.textContent.includes('తెచ్చుకోండి') || b.textContent.includes('Restore'));
+    const bFileU = btns.find(b => b.textContent.includes('బ్యాకప్ ఫైల్ నుండి'));
+    Array.from(page.children).forEach(c => { if (c.tagName !== 'INPUT' || c.type !== 'file') c.style.display = 'none'; });
+    const yVal = ((oYear.value || '').match(/\d+/) || ['48'])[0], lVal = (oLimit.value || '5').trim(), uVal = (oUser.value || '').trim();
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `<div class="iv-card"><div class="iv-title"><span>⚙️ సంవత్సరం & హెచ్చరిక పరిమితి</span><button type="button" id="ivTopToggle">🔓 మార్చు</button></div><div id="ivTopArea" class="iv-blur-area locked"><div class="iv-row"><div style="display:flex;align-items:center;gap:6px;"><span class="iv-pfx">త్రైతశకము -</span><input type="number" id="ivY" class="iv-num" value="${yVal}" disabled /></div><span class="iv-lbl" style="text-align:right;">సంవత్సరం</span></div><div class="iv-row"><span class="iv-lbl">⚠️ తగ్గిన గ్రంథాల హెచ్చరిక</span><input type="number" id="ivL" class="iv-num" value="${lVal}" disabled /></div></div><div id="ivTopMsg" style="display:none;background:#dcfce7;color:#166534;padding:7px;border-radius:8px;font-size:12px;font-weight:800;text-align:center;">✅ వివరాలు సేవ్ అయ్యాయి!</div></div><div class="iv-card"><div class="iv-title"><span>☁️ డేటా & బ్యాకప్ సెట్టింగ్స్</span><button type="button" id="ivMasterBtn">🔓 మార్చు</button></div><div style="margin-bottom:10px;"><div id="ivSentLine" class="iv-hist-line">⬆️ చివరి సేవ్ (Cloud): వివరాలు చూడటానికి నొక్కండి 👆</div><div id="ivRecvLine" class="iv-hist-line">⬇️ చివరి రీస్టోర్ (Cloud): వివరాలు చూడటానికి నొక్కండి 👆</div></div><div id="ivDataArea" class="iv-blur-area locked"><div class="iv-row"><span style="font-size:13px;font-weight:800;color:#1e293b;white-space:nowrap;">👤 కోడ్:</span><input type="text" id="ivU" class="iv-id" value="${uVal}" disabled /></div><button type="button" id="ivCS" class="iv-act-btn iv-green" disabled>☁️ గూగుల్ షీట్‌కు డేటా పంపండి (Save)</button><button type="button" id="ivCR" class="iv-act-btn iv-amber" disabled>📥 గూగుల్ షీట్ నుండి డేటా తెచ్చుకోండి (Restore)</button><div style="border-top:1.5px dashed #cbd5e1;margin:10px 0;"></div><button type="button" id="ivFD" class="iv-act-btn iv-teal" disabled>📤 ఫోన్ బ్యాకప్ ఫైల్ డౌన్‌లోడ్</button><div id="ivBackupMsg" style="display:none;background:#dcfce7;color:#166534;border:1px solid #86efac;padding:8px;border-radius:8px;font-size:12px;font-weight:800;text-align:center;margin-bottom:8px;"></div><button type="button" id="ivFU" class="iv-act-btn iv-navy" disabled>📂 బ్యాకప్ ఫైల్ నుండి రీస్టోర్ చేయండి</button></div></div>`;
+    page.appendChild(wrap);
+    const H = window.ivHelpers;
+    const topToggle = document.getElementById('ivTopToggle'), topArea = document.getElementById('ivTopArea'), yEl = document.getElementById('ivY'), lEl = document.getElementById('ivL');
+    topToggle.onclick = () => {
+      if (topArea.classList.contains('locked')) {
+        topArea.classList.remove('locked'); yEl.disabled = false; lEl.disabled = false; topToggle.textContent = '💾 సేవ్'; topToggle.classList.add('save-mode');
+      } else {
+        const cy = yEl.value.replace(/[^0-9]/g, '').slice(0, 3) || '48', cl = lEl.value.replace(/[^0-9]/g, '').slice(0, 3) || '5';
+        yEl.value = cy; lEl.value = cl; oYear.disabled = false; oYear.value = 'త్రైతశకము-' + cy; oLimit.disabled = false; oLimit.value = cl;
+        const topYr = document.querySelector('.top-year'); if (topYr) topYr.textContent = 'త్రైతశకము-' + cy;
+        if (bSaveY) bSaveY.click(); if (bSaveL && bSaveL !== bSaveY) bSaveL.click();
+        yEl.disabled = true; lEl.disabled = true; topArea.classList.add('locked'); topToggle.textContent = '🔓 మార్చు'; topToggle.classList.remove('save-mode');
+        const tm = document.getElementById('ivTopMsg'); tm.style.display = 'block'; setTimeout(() => tm.style.display = 'none', 3000);
+      }
+    };
+    const mBtn = document.getElementById('ivMasterBtn'), dataArea = document.getElementById('ivDataArea'), uEl = document.getElementById('ivU');
+    const bCS = document.getElementById('ivCS'), bCR = document.getElementById('ivCR'), bFD = document.getElementById('ivFD'), bFU = document.getElementById('ivFU');
+    function updateHistLines() {
+      const sent = JSON.parse(localStorage.getItem('iv_last_sent') || 'null'), recv = JSON.parse(localStorage.getItem('iv_last_recv') || 'null');
+      if (sent) document.getElementById('ivSentLine').textContent = `⬆️ చివరి సేవ్: ${sent.time} | గ్రంథాలు: ${sent.books.length} (నొక్కండి 👆)`;
+      if (recv) document.getElementById('ivRecvLine').textContent = `⬇️ చివరి రీస్టోర్: ${recv.time} | గ్రంథాలు: ${recv.books.length} (నొక్కండి 👆)`;
+    }
+    updateHistLines();
+    document.getElementById('ivSentLine').onclick = () => { const s = JSON.parse(localStorage.getItem('iv_last_sent') || 'null'), c = H.getAppObj(); H.showBooksModal('⬆️ గూగుల్ షీట్‌కు పంపిన గ్రంథాలు', s ? s.books : (c ? c.obj.books : [])); };
+    document.getElementById('ivRecvLine').onclick = () => { const r = JSON.parse(localStorage.getItem('iv_last_recv') || 'null'), c = H.getAppObj(); H.showBooksModal('⬇️ గూగుల్ షీట్ నుండి తెచ్చిన గ్రంథాలు', r ? r.books : (c ? c.obj.books : [])); };
+    function lockDataSec() {
+      const uid = uEl.value.trim(); oUser.disabled = false; oUser.value = uid;
+      oUser.dispatchEvent(new Event('input', { bubbles: true })); oUser.dispatchEvent(new Event('change', { bubbles: true }));
+      const cur = H.getAppObj();
+      if (cur && cur.obj.settings) { cur.obj.settings.userId = uid; localStorage.setItem(cur.key, JSON.stringify(cur.obj)); }
+      uEl.disabled = true; [bCS, bCR, bFD, bFU].forEach(b => b.disabled = true);
+      dataArea.classList.add('locked'); mBtn.textContent = '🔓 మార్చు'; mBtn.classList.remove('save-mode');
+    }
+    mBtn.onclick = () => { if (dataArea.classList.contains('locked')) { dataArea.classList.remove('locked'); uEl.disabled = false; [bCS, bCR, bFD, bFU].forEach(b => b.disabled = false); mBtn.textContent = '💾 సేవ్'; mBtn.classList.add('save-mode'); } else { lockDataSec(); } };
+    bCS.onclick = () => { lockDataSec(); const c = H.getAppObj(); if (c) { localStorage.setItem('iv_last_sent', JSON.stringify({ time: H.nowStamp(), books: c.obj.books || [] })); updateHistLines(); } if (bCloudS) bCloudS.click(); };
+    bCR.onclick = () => { lockDataSec(); if (bCloudR) bCloudR.click(); setTimeout(() => { const c = H.getAppObj(); if (c) { localStorage.setItem('iv_last_recv', JSON.stringify({ time: H.nowStamp(), books: c.obj.books || [] })); updateHistLines(); } }, 2500); };
+    bFD.onclick = async () => { const txt = await H.realApkDownload(); lockDataSec(); const m = document.getElementById('ivBackupMsg'); m.textContent = txt; m.style.display = 'block'; setTimeout(() => { m.style.display = 'none'; }, 3000); };
+    bFU.onclick = () => { lockDataSec(); if (bFileU) bFileU.click(); };
+    page.dataset.ivV12 = '1';
+  }
+  setInterval(buildV12, 400);
+})();
+</script>
