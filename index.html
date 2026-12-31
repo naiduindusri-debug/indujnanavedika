@@ -11516,4 +11516,48 @@ window.IV_BOOKS_PART2 = [
 })();
 </script>
 
+<script>
+(function() {
+  // 1. ఫోన్ నంబర్ (User ID) పదేపదే మారకుండా స్థిరంగా ఉంచడం
+  const FIXED_ID_KEY = 'iv_permanent_user_phone';
+  const savedPhone = localStorage.getItem(FIXED_ID_KEY);
+  if (savedPhone && typeof USER_ID_KEY !== 'undefined') {
+    localStorage.setItem(USER_ID_KEY, savedPhone);
+  }
+  setInterval(function() {
+    if (typeof USER_ID_KEY !== 'undefined') {
+      const cur = localStorage.getItem(USER_ID_KEY) || '';
+      if (/^[6-9]\d{9}$/.test(cur.trim())) {
+        localStorage.setItem(FIXED_ID_KEY, cur.trim());
+      } else if (localStorage.getItem(FIXED_ID_KEY)) {
+        localStorage.setItem(USER_ID_KEY, localStorage.getItem(FIXED_ID_KEY));
+      }
+    }
+  }, 1000);
+
+  // 2. 100 గ్రంథాలు & వేసిన రేట్లు ఎట్టి పరిస్థితుల్లోనూ చెరిగిపోకుండా శాశ్వత లాక్
+  const VAULT_KEY = 'iv_books_permanent_vault';
+  setInterval(function() {
+    if (typeof appData === 'undefined') return;
+
+    // ప్రస్తుతం గ్రంథాలు ఉంటే వాటిని రక్షణ ఖజానా (Vault) లో భద్రపరచడం
+    if (Array.isArray(appData.books) && appData.books.length >= 50) {
+      localStorage.setItem(VAULT_KEY, JSON.stringify(appData.books));
+    } else {
+      // ఒకవేళ ఆటో-సింక్ వల్ల గ్రంథాలు చెరిగిపోతే, వెంటనే ఖజానా నుండి (లేదా 100 గ్రంథాల నుండి) తిరిగి నింపడం
+      let restored = null;
+      try { restored = JSON.parse(localStorage.getItem(VAULT_KEY) || 'null'); } catch (e) {}
+      if (Array.isArray(restored) && restored.length >= 50) {
+        appData.books = restored;
+      } else if (window.IV_BOOKS_PART1 && window.IV_BOOKS_PART2) {
+        appData.books = [...window.IV_BOOKS_PART1, ...window.IV_BOOKS_PART2].map((b, i) => ({
+          id: 'iv_bk_' + (i + 1), name: b.name, price: 0, stock: 0, pubYear: b.year, pages: b.pages
+        }));
+      }
+      if (typeof saveLocalData === 'function') saveLocalData(false);
+      if (typeof refreshAllUI === 'function') refreshAllUI();
+    }
+  }, 600);
+})();
+</script>
 
