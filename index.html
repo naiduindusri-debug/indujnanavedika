@@ -11346,3 +11346,61 @@ window.removeSelectedPrBook = function(id) {
   fixSettingsVisibility();
 })();
 </script>
+<!-- === FORCE RESTORE SETTINGS PAGE & LOAD DATA === -->
+<script>
+(function() {
+  // 1. పాత తప్పు లూప్‌లన్నింటినీ పూర్తిగా ఆపివేయడం
+  let highestId = window.setInterval(() => {}, 9999);
+  for (let i = 1; i <= highestId; i++) {
+    window.clearInterval(i);
+  }
+
+  let dataFetched = false;
+
+  function restoreEverything() {
+    // 2. సెట్టింగ్స్ పేజీలో దాగిపోయిన అన్ని బాక్సులను మళ్ళీ చూపించడం
+    document.querySelectorAll("*").forEach(el => {
+      if (el.style && el.style.display === "none") {
+        const txt = el.innerText || "";
+        if (
+          txt.includes("గూగుల్ క్లౌడ్ సింక్") ||
+          txt.includes("త్రైతశకము") ||
+          txt.includes("కమిటీ") ||
+          txt.includes("తగ్గిన గ్రంథాల") ||
+          txt.includes("సమస్యాత్మక గ్రామాలు") ||
+          txt.includes("9494853773")
+        ) {
+          el.style.display = "block";
+        }
+      }
+    });
+
+    // 3. కేవలం ఫోన్ బ్యాకప్ & ఆ ఎర్ర హెచ్చరిక బాక్స్ మాత్రమే దాచడం
+    document.querySelectorAll("div").forEach(box => {
+      const txt = (box.innerText || "").trim();
+      if (
+        (txt.startsWith("📱 ఫోన్ బ్యాకప్ & రీస్టోర్") || txt.includes("జాగ్రత్త! ఈ కింది 4 బటన్ల జోలికి వెళ్ళవద్దు")) &&
+        !txt.includes("గూగుల్ క్లౌడ్ సింక్") &&
+        txt.length < 250
+      ) {
+        box.style.display = "none";
+      }
+    });
+
+    // 4. గూగుల్ షీట్ నుండి ఆటోమేటిక్‌గా డేటా తెచ్చుకోవడం
+    if (!dataFetched && navigator.onLine) {
+      const restoreBtn = Array.from(document.querySelectorAll("button")).find(
+        b => b.textContent && (b.textContent.includes("పాత డేటా తెచ్చుకోండి") || b.textContent.includes("Restore")) && !b.textContent.includes("చివరి")
+      );
+      if (restoreBtn) {
+        dataFetched = true;
+        restoreBtn.click();
+      }
+    }
+  }
+
+  setTimeout(restoreEverything, 500);
+  setTimeout(restoreEverything, 1500);
+  setTimeout(restoreEverything, 3000);
+})();
+</script>
