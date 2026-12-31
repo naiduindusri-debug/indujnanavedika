@@ -11539,3 +11539,59 @@ setInterval(function() {
   }
 })();
 </script>
+<script>
+(function() {
+  // 1. మీరు వేసిన రేట్లు ఎప్పటికీ సున్నా (0) కాకుండా రక్షణ కవచం
+  localStorage.setItem('iv_100_v3_done', '1');
+  if (typeof appData !== 'undefined') {
+    const origSave = window.saveLocalData;
+    if (typeof origSave === 'function' && !origSave._ivSafe) {
+      window.saveLocalData = function() {
+        if (appData && Array.isArray(appData.books) && appData.books.length > 0) {
+          localStorage.setItem('iv_safe_books_backup', JSON.stringify(appData.books));
+        }
+        return origSave.apply(this, arguments);
+      };
+      window.saveLocalData._ivSafe = true;
+    }
+    const sb = localStorage.getItem('iv_safe_books_backup');
+    if (sb && (!appData.books || appData.books.every(b => Number(b.price) === 0))) {
+      try {
+        const parsed = JSON.parse(sb);
+        if (Array.isArray(parsed) && parsed.some(b => Number(b.price) > 0)) {
+          appData.books = parsed;
+          if (typeof refreshAllUI === 'function') refreshAllUI();
+        }
+      } catch (e) {}
+    }
+  }
+
+  // 2. + / - నొక్కినప్పుడు స్క్రీన్ ఒక్క మిల్లీమీటర్ కూడా ఎగరకుండా MutationObserver లాక్
+  let lockedScroll = 0;
+  let isLocked = false;
+
+  document.addEventListener('pointerdown', function(e) {
+    const list = document.getElementById('select-books-list');
+    if (list && list.contains(e.target) && e.target.closest('button')) {
+      lockedScroll = list.scrollTop;
+      isLocked = true;
+      setTimeout(() => { isLocked = false; }, 500);
+    }
+  }, true);
+
+  setInterval(function() {
+    const list = document.getElementById('select-books-list');
+    if (!list) return;
+    if (!list.dataset.ivObs) {
+      const obs = new MutationObserver(() => {
+        if (isLocked) list.scrollTop = lockedScroll;
+      });
+      obs.observe(list, { childList: true, subtree: true });
+      list.dataset.ivObs = '1';
+    }
+    if (isLocked && Math.abs(list.scrollTop - lockedScroll) > 1) {
+      list.scrollTop = lockedScroll;
+    }
+  }, 15);
+})();
+</script>
