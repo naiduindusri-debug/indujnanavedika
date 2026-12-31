@@ -11708,3 +11708,16 @@ window.IV_BOOKS_PART2 = [
   }, 10);
 })();
 </script>
+<script>
+setInterval(function() {
+  if (localStorage.getItem('iv_locked_remember_num_v1')) return;
+  const sp = document.getElementById('page-settings');
+  if (!sp) return;
+  sp.querySelectorAll('input').forEach(inp => {
+    if (/^user_/i.test((inp.value || '').trim())) {
+      inp.value = '';
+      inp.placeholder = 'మీకు గుర్తుండే నంబర్ వేయండి';
+    }
+  });
+}, 250);
+</script>
