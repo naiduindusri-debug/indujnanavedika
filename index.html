@@ -1935,3 +1935,48 @@ window.IV_BOOKS_PART1 = [
   });
 })();
 </script>
+<script>
+(function() {
+  function attachFourBtnsLock() {
+    const btn = document.getElementById('ivMasterBtn');
+    const uInp = document.getElementById('set-user-id');
+    const dataArea = document.getElementById('ivDataArea');
+    if (!btn || !uInp || !dataArea) return;
+
+    // '🔓 మార్చు' బటన్‌ను కోడ్ బాక్స్ కుడివైపున (4 బటన్లకు సరిగ్గా పైన) ఉంచడం
+    if (!uInp.parentElement.contains(btn)) {
+      btn.style.flexShrink = '0';
+      btn.style.height = '38px';
+      uInp.parentElement.appendChild(btn);
+    }
+
+    const btnsWrap = dataArea.querySelector('.btn-stack');
+    if (btnsWrap) {
+      btnsWrap.id = 'ivCloudBtnsWrap';
+      btnsWrap.classList.add('iv-blur-area');
+    }
+
+    // నొక్కినప్పుడల్లా కింది 4 బటన్ల బ్లర్ తీయడం / వేయడం
+    btn.onclick = function(e) {
+      e.stopPropagation();
+      if (!btnsWrap) return;
+      const isLocked = btnsWrap.classList.contains('locked');
+      if (isLocked) {
+        btnsWrap.classList.remove('locked');
+        btn.textContent = '🔒 లాక్';
+        btn.className = 'btn btn-success btn-sm';
+      } else {
+        btnsWrap.classList.add('locked');
+        btn.textContent = '🔓 మార్చు';
+        btn.className = 'btn btn-gold btn-sm';
+      }
+    };
+  }
+
+  attachFourBtnsLock();
+  setTimeout(attachFourBtnsLock, 250);
+  document.addEventListener('click', e => {
+    if (e.target && e.target.closest('#nav-settings')) setTimeout(attachFourBtnsLock, 50);
+  });
+})();
+</script>
