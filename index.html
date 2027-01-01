@@ -13042,3 +13042,59 @@ window.IV_BOOKS_PART2 = [
   }
 })();
 </script>
+<!-- === SMART RATE BOX: KEEP OPEN IF FILLED, AUTO-CLOSE IF EMPTY === -->
+<script>
+(function() {
+  window.ivTempPrices = window.ivTempPrices || {};
+  let activeRateBookId = null;
+
+  function syncSmartRateBoxes() {
+    document.querySelectorAll('#select-books-list .sel-book-item').forEach(row => {
+      const bid = row.getAttribute('data-bid');
+      const qty = (typeof selectedPrBooks !== 'undefined' && selectedPrBooks[bid]) ? Number(selectedPrBooks[bid]) : 0;
+      const hasTypedRate = (window.ivTempPrices[bid] !== undefined && String(window.ivTempPrices[bid]).trim() !== '');
+      const rateWrap = row.querySelector('.iv-inline-rate');
+
+      if (rateWrap) {
+        // సంఖ్య > 0 ఉండి: (అందులో రేటు వేసి ఉన్నా OR ప్రస్తుతం టచ్ చేసిన గ్రంథం అయినా) మాత్రమే చూపించడం
+        const shouldShow = (qty > 0) && (hasTypedRate || bid === activeRateBookId);
+        rateWrap.style.setProperty('display', shouldShow ? 'flex' : 'none', 'important');
+      }
+    });
+  }
+
+  // 1. లిస్టు తయారైనప్పుడు & గ్రంథం మీద టచ్ చేసినప్పుడు
+  const prevRender = window.renderSelectBooksList;
+  window.renderSelectBooksList = function() {
+    if (typeof prevRender === 'function') prevRender.apply(this, arguments);
+
+    document.querySelectorAll('#select-books-list .sel-book-item').forEach(row => {
+      const bid = row.getAttribute('data-bid');
+      row.onclick = function(e) {
+        if (e.target && (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT')) return;
+        const qty = (typeof selectedPrBooks !== 'undefined' && selectedPrBooks[bid]) ? Number(selectedPrBooks[bid]) : 0;
+        if (qty > 0) {
+          activeRateBookId = (activeRateBookId === bid) ? null : bid;
+          syncSmartRateBoxes();
+        }
+      };
+    });
+    syncSmartRateBoxes();
+  };
+
+  // 2. '+' లేదా '-' బటన్ నొక్కిన వెంటనే క్యాప్చర్ చేసి ఖాళీ బాక్సులను మూసివేయడం
+  document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest('#select-books-list .qty-btn');
+    if (!btn) return;
+    const row = btn.closest('.sel-book-item');
+    if (!row) return;
+    const bid = row.getAttribute('data-bid');
+
+    setTimeout(() => {
+      const qty = (typeof selectedPrBooks !== 'undefined' && selectedPrBooks[bid]) ? Number(selectedPrBooks[bid]) : 0;
+      activeRateBookId = qty > 0 ? bid : null;
+      syncSmartRateBoxes();
+    }, 10);
+  }, true);
+})();
+</script>
