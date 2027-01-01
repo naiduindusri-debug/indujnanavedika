@@ -4645,3 +4645,24 @@ window.IV_BOOKS_PART1 = [
     };
   })();
   </script>
+<script>
+(function() {
+  const origAutoFill = window.smartAutoFillVillage;
+  let prevLen = 0;
+
+  window.smartAutoFillVillage = function(val) {
+    const curLen = (val || '').length;
+    const isDeleting = curLen <= prevLen;
+    prevLen = curLen;
+
+    // అక్షరాలు చెరిపేస్తున్నప్పుడు (Backspace) ఆటో-ఫిల్ ఆపేయడం
+    if (isDeleting) return;
+
+    if (typeof origAutoFill === 'function') {
+      origAutoFill(val);
+      const vInp = document.getElementById('pr-village');
+      if (vInp) prevLen = vInp.value.length;
+    }
+  };
+})();
+</script>
