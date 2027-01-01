@@ -5027,3 +5027,33 @@ window.IV_BOOKS_PART1 = [
 })();
 </script>
 
+<script>
+(function() {
+  function fixAllBulkPlusMinus() {
+    // ఫైల్‌లో ఎన్ని iv-bulk-stock-modal బాక్సులు ఉన్నా అన్నింటినీ పట్టుకోవడం
+    document.querySelectorAll('button[onclick*="applyBulkStockChange(1)"]').forEach(addBtn => {
+      const wrap = addBtn.parentElement;
+      if (!wrap) return;
+      const subBtn = wrap.querySelector('button[onclick*="applyBulkStockChange(-1)"]');
+      if (!subBtn) return;
+
+      wrap.style.setProperty('display', 'flex', 'important');
+      wrap.style.setProperty('flex-direction', 'column', 'important');
+      wrap.style.setProperty('gap', '14px', 'important');
+      wrap.style.setProperty('margin-top', '10px', 'important');
+
+      [addBtn, subBtn].forEach(b => {
+        b.style.setProperty('width', '100%', 'important');
+        b.style.setProperty('padding', '14px 16px', 'important');
+        b.style.setProperty('font-size', '16px', 'important');
+        b.style.setProperty('font-weight', '900', 'important');
+        b.style.setProperty('border-radius', '11px', 'important');
+      });
+    });
+  }
+
+  fixAllBulkPlusMinus();
+  setTimeout(fixAllBulkPlusMinus, 200);
+  document.addEventListener('click', () => setTimeout(fixAllBulkPlusMinus, 20));
+})();
+</script>
