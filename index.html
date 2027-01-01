@@ -13494,3 +13494,57 @@ window.IV_BOOKS_PART2 = [
   };
 })();
 </script>
+<!-- === STOP SHIVERING PERMANENTLY + BOOK #38 FIX + LOCK 22px RED NUMBERS === -->
+<style>
+  #select-books-list, #select-books-list * {
+    overflow-anchor: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+  #select-books-list .iv-title-num {
+    font-size: 22px !important;
+    font-weight: 900 !important;
+    color: #B91C1C !important;
+    margin-right: 6px !important;
+    display: inline-block !important;
+    line-height: 1.1 !important;
+  }
+</style>
+
+<script>
+(function() {
+  // 1. శివరింగ్ (వణుకు) తెప్పించే పాత టైమర్లను ఆపడం (సెట్టింగ్స్ & 100 గ్రంథాలు భద్రంగా ఉంటాయి)
+  let maxId = window.setInterval(function(){}, 99999);
+  for (let i = 1; i <= maxId; i++) {
+    window.clearInterval(i);
+  }
+  // ఇకపై కొత్తగా వచ్చే 60ms / 2500ms శివరింగ్ టైమర్లను మాత్రమే బ్లాక్ చేయడం
+  const realSetInterval = window.setInterval;
+  window.setInterval = function(fn, ms) {
+    const codeStr = String(fn || '');
+    if (ms <= 500 || codeStr.includes('iv-rate-row') || codeStr.includes('patchModalBooks') || codeStr.includes('sync100Books')) {
+      return 0;
+    }
+    return realSetInterval.apply(this, arguments);
+  };
+
+  // 2. 38వ గ్రంథం 'ఇప్పటికీ' -> 'ఎప్పటికీ' గా శాశ్వతంగా సరిచేయడం
+  function fixKaliyugamTitle() {
+    if (typeof appData !== 'undefined' && Array.isArray(appData.books)) {
+      let updated = false;
+      appData.books.forEach(b => {
+        if (b && b.name && b.name.includes('ఇప్పటికీ యుగాంతము కాదు')) {
+          b.name = b.name.replace('ఇప్పటికీ యుగాంతము కాదు', 'ఎప్పటికీ యుగాంతము కాదు');
+          updated = true;
+        }
+      });
+      if (updated) {
+        if (typeof saveLocalData === 'function') saveLocalData(false);
+        if (typeof refreshAllUI === 'function') refreshAllUI();
+      }
+    }
+  }
+  fixKaliyugamTitle();
+  setTimeout(fixKaliyugamTitle, 400);
+})();
+</script>
