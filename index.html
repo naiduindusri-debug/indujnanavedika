@@ -5225,3 +5225,118 @@ window.IV_BOOKS_PART1 = [
   });
 })();
 </script>
+<!-- === SMOOTH ARCH HEADER + ORNATE TEMPLE DEEPAM + COMPACT GAP SYNC INDICATOR === -->
+<style>
+  /* 1. నునుపైన అర్ధ చంద్రాకారపు కర్వ్ (అక్షరాలు సాగిపోకుండా, విరిగిపోకుండా) */
+  .app-header, header {
+    border-top: none !important;
+    border-left: none !important;
+    border-right: none !important;
+    border-bottom: 3.5px solid #F59E0B !important;
+    border-radius: 0 0 50% 50% / 0 0 52px 52px !important;
+    background: radial-gradient(circle at 50% 25%, #241B9E 0%, #130D66 65%, #0B0742 100%) !important;
+    box-shadow: 0 8px 20px rgba(19, 13, 102, 0.28) !important;
+    padding: 8px 10px 22px 10px !important;
+    margin-bottom: 4px !important;
+  }
+
+  /* 2. హెడర్ కింది గ్యాప్‌లో ఎత్తు బాగా తగ్గించిన చిన్న డేటా సిగ్నల్ */
+  #iv-gap-sync-line {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 800;
+    color: #059669;
+    line-height: 1.2;
+    padding: 2px 0 6px 0;
+    margin: 0;
+    letter-spacing: 0.2px;
+  }
+
+  /* 3. కేవలం జ్వాల వద్ద మాత్రమే సహజమైన కాంతి మెరుపు */
+  @keyframes ivOrnateFlameGlow {
+    0%, 100% { opacity: 0.85; }
+    50% { opacity: 1; }
+  }
+  .iv-ornate-flame {
+    animation: ivOrnateFlameGlow 2.2s ease-in-out infinite;
+  }
+</style>
+
+<script>
+(function() {
+  function applySmoothArchAndOrnateLamps() {
+    const hdr = document.querySelector('.app-header') || document.querySelector('header');
+    if (!hdr) return;
+
+    // 1. పాత డేటా భద్రపరచబడింది పట్టీలన్నింటినీ తీసేసి, హెడర్ కింది గ్యాప్‌లో చిన్న లైన్ మాత్రమే పెట్టడం
+    document.querySelectorAll('div, span, p').forEach(el => {
+      if (el.id !== 'iv-gap-sync-line') {
+        const txt = (el.textContent || '').trim();
+        if (txt === 'డేటా భద్రపరచబడింది ✔' || txt === '☁️ డేటా భద్రపరచబడింది ✔') {
+          el.style.setProperty('display', 'none', 'important');
+        }
+      }
+    });
+
+    if (!document.getElementById('iv-gap-sync-line')) {
+      const gapLine = document.createElement('div');
+      gapLine.id = 'iv-gap-sync-line';
+      gapLine.textContent = '☁️ డేటా భద్రపరచబడింది ✔';
+      hdr.insertAdjacentElement('afterend', gapLine);
+    }
+
+    // 2. కొత్త మోడల్: కళాత్మకమైన దేవాలయ దీపస్తంభం (Ornate Golden Temple Deepam)
+    const ornateDeepamSVG = `
+      <svg width="42" height="72" viewBox="0 0 72 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="ivOrnateHalo" cx="50%" cy="16%" r="26%">
+            <stop offset="0%" stop-color="#FEF08A" stop-opacity="0.95"/>
+            <stop offset="55%" stop-color="#F59E0B" stop-opacity="0.35"/>
+            <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="ivTempleGold" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#92400E"/>
+            <stop offset="40%" stop-color="#FDE047"/>
+            <stop offset="75%" stop-color="#F59E0B"/>
+            <stop offset="100%" stop-color="#78350F"/>
+          </linearGradient>
+        </defs>
+
+        <!-- జ్వాల & కాంతి వలయం (కేవలం పై దీపం వద్ద మాత్రమే) -->
+        <g class="iv-ornate-flame">
+          <circle cx="36" cy="20" r="19" fill="url(#ivOrnateHalo)"/>
+          <path d="M36 6 C40 14, 42 20, 36 27 C30 20, 32 14, 36 6 Z" fill="#FFFBEB"/>
+          <path d="M36 11 C38.5 16.5, 39.5 21, 36 25 C32.5 21, 33.5 16.5, 36 11 Z" fill="#F59E0B"/>
+          <!-- ఎడమ, కుడి చిన్న జ్వాలలు -->
+          <path d="M21 24 C23 28, 24 31, 21 34 C18 31, 19 28, 21 24 Z" fill="#FEF08A"/>
+          <path d="M51 24 C53 28, 54 31, 51 34 C48 31, 49 28, 51 24 Z" fill="#FEF08A"/>
+        </g>
+
+        <!-- పై దీపపు ప్రమిద & కమలపు రేకులు -->
+        <path d="M17 34 Q36 43 55 34 L50 41 Q36 46 22 41 Z" fill="url(#ivTempleGold)"/>
+        <ellipse cx="36" cy="34" rx="19" ry="3.2" fill="#FDE047"/>
+
+        <!-- కళాత్మకమైన నగిషీ స్తంభం (Kumbha & Kalasha Rings) -->
+        <rect x="33" y="42" width="6" height="10" rx="2" fill="url(#ivTempleGold)"/>
+        <ellipse cx="36" cy="54" rx="10" ry="4" fill="url(#ivTempleGold)"/>
+        <rect x="32.5" y="58" width="7" height="14" rx="2.5" fill="url(#ivTempleGold)"/>
+        <ellipse cx="36" cy="74" rx="12" ry="4.5" fill="url(#ivTempleGold)"/>
+        <rect x="32" y="78" width="8" height="16" rx="2.5" fill="url(#ivTempleGold)"/>
+
+        <!-- కింది తామర పీఠం (Lotus Pedestal) -->
+        <path d="M22 94 Q36 89 50 94 L55 103 L17 103 Z" fill="url(#ivTempleGold)"/>
+        <rect x="13" y="103" width="46" height="4.5" rx="2.2" fill="#B45309"/>
+        <rect x="10" y="108" width="52" height="4" rx="2" fill="#92400E"/>
+      </svg>`;
+
+    const lamps = hdr.querySelectorAll('svg');
+    if (lamps.length >= 2) {
+      lamps[0].outerHTML = `<div style="display:flex;align-items:center;">${ornateDeepamSVG}</div>`;
+      lamps[lamps.length - 1].outerHTML = `<div style="display:flex;align-items:center;">${ornateDeepamSVG}</div>`;
+    }
+  }
+
+  applySmoothArchAndOrnateLamps();
+  setTimeout(applySmoothArchAndOrnateLamps, 200);
+})();
+</script>
