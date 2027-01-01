@@ -4707,4 +4707,41 @@ window.IV_BOOKS_PART1 = [
   }
 })();
 </script>
-   
+ <script>
+(function() {
+  function normFullVillage(s) {
+    return (s || '').toLowerCase()
+      .replace(/[\s\u200B-\u200D\uFEFF.,-]/g, '')
+      .replace(/[ాిీుూృౄెేైొోౌంః్]/g, '')
+      .replace(/ఖ/g,'క').replace(/ఘ/g,'గ').replace(/ఛ/g,'చ').replace(/ఝ/g,'జ')
+      .replace(/ఠ/g,'ట').replace(/ఢ/g,'డ').replace(/థ/g,'త').replace(/ధ/g,'ద')
+      .replace(/ఫ/g,'ప').replace(/భ/g,'బ').replace(/శ|ష/g,'స').replace(/ళ/g,'ల');
+  }
+
+  window.smartAutoFillVillage = function(val) {
+    const clean = (val || '').trim();
+    if (clean.length < 3) return;
+    const normInput = normFullVillage(clean);
+    if (!normInput) return;
+
+    const all = Array.isArray(appData.pracharam) ? appData.pracharam.slice().reverse() : [];
+    const match = all.find(p => normFullVillage(p.village) === normInput);
+
+    if (match) {
+      const pEl = document.getElementById('pr-panchayat');
+      const mEl = document.getElementById('pr-mandal');
+      const dEl = document.getElementById('pr-district');
+      if (pEl) pEl.value = match.panchayat || '';
+      if (mEl) mEl.value = match.mandal || '';
+      if (dEl) dEl.value = match.district || '';
+    }
+  };
+
+  const vInp = document.getElementById('pr-village');
+  if (vInp) {
+    vInp.oninput = function() { window.smartAutoFillVillage(this.value); };
+    vInp.onchange = function() { window.smartAutoFillVillage(this.value); };
+  }
+})();
+</script>
+  
