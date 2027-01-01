@@ -13098,3 +13098,84 @@ window.IV_BOOKS_PART2 = [
   }, true);
 })();
 </script>
+<!-- === PERMANENT PRICE PROTECTOR + HIGH-CONTRAST CRIMSON RED NUMBERS === -->
+<style>
+  #select-books-list .sel-book-item b[style*="color:#059669"],
+  #select-books-list .sel-book-item > div:first-child > div:first-child > b {
+    color: #B91C1C !important;
+    font-size: 16px !important;
+    font-weight: 900 !important;
+    margin-right: 6px !important;
+  }
+</style>
+
+<script>
+(function() {
+  const PRICE_BANK_KEY = 'iv_permanent_price_stock_bank_v1';
+
+  // 1. పాత ధరలు & స్టాక్‌ను వెతికి శాశ్వత బ్యాంక్‌లో దాచడం & పునరుద్ధరించడం
+  function backupAllPricesAndStocks() {
+    if (typeof appData === 'undefined' || !Array.isArray(appData.books)) return;
+    let bank = {};
+    try { bank = JSON.parse(localStorage.getItem(PRICE_BANK_KEY) || '{}'); } catch (e) {}
+
+    ['iv_last_sent', 'iv_last_recv'].forEach(k => {
+      try {
+        const obj = JSON.parse(localStorage.getItem(k) || 'null');
+        if (obj && Array.isArray(obj.books)) {
+          obj.books.forEach(b => {
+            if (b && b.name && (Number(b.price) > 0 || Number(b.stock) > 0)) {
+              const cur = bank[b.name] || { price: 0, stock: 0 };
+              bank[b.name] = {
+                price: Number(b.price) > 0 ? Number(b.price) : cur.price,
+                stock: Number(b.stock) > 0 ? Number(b.stock) : cur.stock
+              };
+            }
+          });
+        }
+      } catch (e) {}
+    });
+
+    let changed = false;
+    appData.books.forEach(b => {
+      if (!b || !b.name) return;
+      const p = Number(b.price) || 0;
+      const s = Number(b.stock) || 0;
+      const saved = bank[b.name] || { price: 0, stock: 0 };
+
+      if (p > 0 || s > 0) {
+        bank[b.name] = {
+          price: p > 0 ? p : saved.price,
+          stock: s
+        };
+        changed = true;
+      } else if (saved.price > 0 || saved.stock > 0) {
+        b.price = saved.price;
+        b.stock = saved.stock;
+        changed = true;
+      }
+    });
+
+    localStorage.setItem(PRICE_BANK_KEY, JSON.stringify(bank));
+    if (changed && typeof STORAGE_KEY !== 'undefined') {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      localStorage.setItem('iv_books_permanent_vault', JSON.stringify(appData.books));
+    }
+  }
+
+  // 2. ప్రతిసారి సేవ్ అయినప్పుడు ధరల బ్యాంక్ అప్‌డేట్ చేయడం
+  const origSaveLocal = window.saveLocalData;
+  if (typeof origSaveLocal === 'function') {
+    window.saveLocalData = function() {
+      backupAllPricesAndStocks();
+      return origSaveLocal.apply(this, arguments);
+    };
+  }
+
+  // 3. యాప్ ఓపెన్ అయిన వెంటనే ధరలను రక్షించడం
+  setTimeout(function() {
+    backupAllPricesAndStocks();
+    if (typeof refreshAllUI === 'function') refreshAllUI();
+  }, 400);
+})();
+</script>
