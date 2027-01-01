@@ -2120,3 +2120,42 @@ window.IV_BOOKS_PART1 = [
   }
 })();
 </script>
+<script>
+(function() {
+  // 1. త్రైతశకం (48) & హెచ్చరిక (5) బాక్సులు నొక్కితే కింది పాప్-అప్ రాకుండా పూర్తిగా ఆపడం
+  function fixTopInputsClick() {
+    ['ivY', 'ivL'].forEach(id => {
+      const inp = document.getElementById(id);
+      if (!inp) return;
+      inp.style.position = 'relative';
+      inp.style.zIndex = '50';
+      inp.onclick = function(e) {
+        e.stopPropagation();
+        if (!inp.disabled) inp.focus();
+      };
+      inp.ontouchstart = function(e) {
+        e.stopPropagation();
+      };
+    });
+
+    // కింది సేవ్/రీస్టోర్ పాప్-అప్ బటన్లు పొరపాటున ఓపెన్ కాకుండా కేవలం వాటిపై నొక్కితేనే ఓపెన్ అయ్యేలా చేయడం
+    const sLine = document.getElementById('ivSentLine');
+    const rLine = document.getElementById('ivRecvLine');
+    if (sLine) {
+      sLine.removeAttribute('onclick');
+      sLine.onclick = function(e) {
+        if (e.target === sLine && typeof showAuditBooksModal === 'function') showAuditBooksModal('sent');
+      };
+    }
+    if (rLine) {
+      rLine.removeAttribute('onclick');
+      rLine.onclick = function(e) {
+        if (e.target === rLine && typeof showAuditBooksModal === 'function') showAuditBooksModal('recv');
+      };
+    }
+  }
+
+  fixTopInputsClick();
+  document.addEventListener('click', () => setTimeout(fixTopInputsClick, 50));
+})();
+</script>
