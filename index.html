@@ -3033,3 +3033,25 @@ window.IV_BOOKS_PART1 = [
   setInterval(cleanElderBooksRows, 400);
 })();
 </script>
+<style>
+  #btn-open-pr-members { display: none !important; }
+  #iv-final-members-btn {
+    background: linear-gradient(135deg, #0F766E, #059669) !important;
+    color: #FFFFFF !important;
+    border: 2px solid #A7F3D0 !important;
+    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28) !important;
+    margin-top: 0 !important;
+  }
+</style>
+<script>
+(function() {
+  function cleanDupMembersBtn() {
+    const oldBtn = document.getElementById('btn-open-pr-members');
+    if (oldBtn) oldBtn.remove();
+    const goodBtn = document.getElementById('iv-final-members-btn');
+    if (goodBtn) goodBtn.style.marginTop = '0';
+  }
+  cleanDupMembersBtn();
+  setInterval(cleanDupMembersBtn, 500);
+})();
+</script>
