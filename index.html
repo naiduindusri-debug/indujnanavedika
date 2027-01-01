@@ -4987,3 +4987,68 @@ window.IV_BOOKS_PART1 = [
   document.addEventListener('click', () => setTimeout(fixAll100BooksCardsNow, 40));
 })();
 </script>
+<!-- === STOCK MODAL WHITE (+/-) + MAIN PAGE BUTTON GAP === -->
+<style>
+  /* 1. స్టాక్ మార్పు బాక్స్‌లో బటన్లు ఒకదాని కింద ఒకటి & సరైన పెద్ద సైజు */
+  #iv-bulk-stock-modal .modal-box > div:nth-child(2) > div:last-child {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+    margin-top: 10px !important;
+  }
+  #iv-bulk-stock-modal button[onclick*="applyBulkStockChange"] {
+    width: 100% !important;
+    padding: 13px 16px !important;
+    font-size: 16px !important;
+    font-weight: 900 !important;
+    color: #FFFFFF !important;
+    border-radius: 11px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  /* 2. మెయిన్ పేజీలో '₹ ధర' మరియు '± స్టాక్' బటన్ల మధ్య దూరం */
+  #books-list button,
+  #page-books button {
+    margin-left: 6px !important;
+  }
+</style>
+
+<script>
+(function() {
+  function applyCleanButtonUpdates() {
+    // 1. స్టాక్ బాక్స్‌లో బూడిద ఎమోజీలను తీసేసి స్వచ్ఛమైన తెలుపు (+ / −) పెట్టడం
+    document.querySelectorAll('button[onclick*="applyBulkStockChange(1)"]').forEach(btn => {
+      if (!btn.dataset.ivWhiteDone) {
+        btn.dataset.ivWhiteDone = '1';
+        btn.innerHTML = '<span style="color:#FFFFFF;font-size:21px;font-weight:900;margin-right:8px;line-height:1;">+</span><span>స్టాక్ కలపండి</span>';
+      }
+    });
+    document.querySelectorAll('button[onclick*="applyBulkStockChange(-1)"]').forEach(btn => {
+      if (!btn.dataset.ivWhiteDone) {
+        btn.dataset.ivWhiteDone = '1';
+        btn.innerHTML = '<span style="color:#FFFFFF;font-size:22px;font-weight:900;margin-right:8px;line-height:1;">−</span><span>స్టాక్ తగ్గించండి</span>';
+      }
+    });
+
+    // 2. మెయిన్ పేజీ గ్రంథాల కార్డుల్లో '₹ ధర' & '± స్టాక్' బటన్ల మధ్య 12px స్పష్టమైన గ్యాప్
+    const container = document.getElementById('books-list') || document.getElementById('page-books');
+    if (container) {
+      container.querySelectorAll('button').forEach(b => {
+        const t = (b.innerText || '').trim();
+        if (t.includes('స్టాక్') && !t.includes('కలపండి') && !t.includes('తగ్గించండి')) {
+          b.style.setProperty('margin-left', '12px', 'important');
+          if (b.parentElement) {
+            b.parentElement.style.setProperty('gap', '12px', 'important');
+          }
+        }
+      });
+    }
+  }
+
+  applyCleanButtonUpdates();
+  const obs = new MutationObserver(applyCleanButtonUpdates);
+  obs.observe(document.body || document.documentElement, { childList: true, subtree: true });
+})();
+</script>
