@@ -4781,4 +4781,25 @@ window.IV_BOOKS_PART1 = [
   document.addEventListener('click', () => setTimeout(hideEditYearAndPages, 30));
 })();
 </script>
+<style>
+  #modal-edit-book .modal-box > div:nth-of-type(4),
+  #modal-edit-book .form-group:nth-of-type(3),
+  #edit-book-modal .modal-box > div:nth-of-type(4),
+  #edit-book-modal .form-group:nth-of-type(3) {
+    display: none !important;
+  }
+</style>
+<script>
+(function() {
+  document.addEventListener('click', () => {
+    const openBox = document.querySelector('.modal-overlay.open .modal-box');
+    if (openBox && (openBox.textContent || '').includes('గ్రంథం వివరాలు మార్చండి')) {
+      const inputs = openBox.querySelectorAll('input');
+      if (inputs.length >= 5) {
+        inputs[3].closest('div').parentElement.style.setProperty('display', 'none', 'important');
+      }
+    }
+  });
+})();
+</script>
 
