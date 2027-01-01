@@ -1910,3 +1910,89 @@ window.IV_BOOKS_PART1 = [
   setTimeout(setupLockRow, 200);
 })();
 </script>
+<style>
+  body.kb-open .bottom-wrapper,
+  body.kb-open .bottom-nav {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    overflow: hidden !important;
+  }
+</style>
+
+<script>
+(function() {
+  // 1. వార్నింగ్ బాక్స్‌ను '👤 కోడ్:' బాక్స్‌కు సరిగ్గా పైన అమర్చడం
+  function placeWarningAboveCodeBox() {
+    const note = document.getElementById('iv-lock-note');
+    const uInp = document.getElementById('set-user-id');
+    if (note && uInp && uInp.parentElement) {
+      const codeRow = uInp.parentElement;
+      if (codeRow.previousElementSibling !== note) {
+        codeRow.parentElement.insertBefore(note, codeRow);
+      }
+      note.style.display = 'block';
+    }
+  }
+
+  // 2. కీబోర్డ్ ఓపెన్ అయినప్పుడు బాటమ్ బార్ పైకి లేవకుండా తక్షణం ఆపడం
+  function hideNavOnKb() { document.body.classList.add('kb-open'); }
+  function showNavOffKb() {
+    setTimeout(() => {
+      const a = document.activeElement;
+      if (!a || (a.tagName !== 'INPUT' && a.tagName !== 'TEXTAREA')) {
+        document.body.classList.remove('kb-open');
+      }
+    }, 120);
+  }
+  document.addEventListener('touchstart', e => {
+    const t = e.target;
+    if (t && ((t.tagName === 'INPUT' && t.type !== 'date' && t.type !== 'file') || t.tagName === 'TEXTAREA') && !t.disabled) {
+      hideNavOnKb();
+    }
+  }, true);
+  document.addEventListener('focusin', e => {
+    const t = e.target;
+    if (t && ((t.tagName === 'INPUT' && t.type !== 'date' && t.type !== 'file') || t.tagName === 'TEXTAREA')) {
+      hideNavOnKb();
+    }
+  }, true);
+  document.addEventListener('focusout', showNavOffKb, true);
+
+  // 3. చివరి సేవ్ & చివరి రీస్టోర్ గ్రంథాల సంఖ్య (75 vs 50) తేడా లేకుండా సరిచేయడం
+  function fixCloudCountsDisplay() {
+    const curTotal = (typeof appData !== 'undefined' && Array.isArray(appData.books))
+      ? appData.books.reduce((s, b) => s + (Number(b.stock) || 0), 0) : 0;
+
+    ['iv_last_sent', 'iv_last_recv'].forEach(key => {
+      try {
+        const obj = JSON.parse(localStorage.getItem(key) || 'null');
+        if (obj && Array.isArray(obj.books)) {
+          const realStock = obj.books.reduce((s, b) => s + (Number(b.stock) || 0), 0);
+          obj.totalStock = realStock > 0 ? realStock : curTotal;
+          localStorage.setItem(key, JSON.stringify(obj));
+        }
+      } catch (e) {}
+    });
+
+    const sent = JSON.parse(localStorage.getItem('iv_last_sent') || 'null');
+    const recv = JSON.parse(localStorage.getItem('iv_last_recv') || 'null');
+    const sLine = document.getElementById('ivSentLine');
+    const rLine = document.getElementById('ivRecvLine');
+    if (sLine && sent) sLine.textContent = `⬆️ చివరి సేవ్: ${sent.time} (${sent.totalStock} గ్రంథాలు) 👆`;
+    if (rLine && recv) rLine.textContent = `⬇️ చివరి రీస్టోర్: ${recv.time} (${recv.totalStock} గ్రంథాలు) 👆`;
+  }
+
+  document.addEventListener('click', () => {
+    setTimeout(() => {
+      placeWarningAboveCodeBox();
+      fixCloudCountsDisplay();
+    }, 60);
+  });
+
+  setTimeout(() => {
+    placeWarningAboveCodeBox();
+    fixCloudCountsDisplay();
+  }, 250);
+})();
+</script>
