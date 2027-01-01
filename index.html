@@ -1998,3 +1998,50 @@ window.IV_BOOKS_PART1 = [
     renderSettingsUI();
   })();
   </script>
+<script>
+(function() {
+  // 1. త్రైతశకం & హెచ్చరిక బాక్సుల టచ్ అడ్డుపడకుండా
+  ['ivY', 'ivL', 'ivTopArea', 'ivTopToggle'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('click', e => e.stopPropagation());
+      el.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+    }
+  });
+
+  // 2. ఫోన్ బ్యాకప్: ఆండ్రాయిడ్ ఫైల్ మేనేజర్ (Recent/Downloads/Drive) లో కనిపించేలా సేవ్ చేయడం
+  window.exportPhoneBackup = async function() {
+    try {
+      const jsonStr = JSON.stringify(appData, null, 2);
+      const fileName = `InduJnanaVedika_Backup_${getTodayISO()}.txt`;
+      const file = new File([jsonStr], fileName, { type: 'text/plain' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: fileName
+        });
+        showAlert('బ్యాకప్ ఫైల్ సేవ్ అయింది! రీస్టోర్ నొక్కితే ఇదే ఫైల్ కనిపిస్తుంది.');
+        return;
+      }
+
+      const blob = new Blob([jsonStr], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showAlert('బ్యాకప్ ఫైల్ డౌన్‌లోడ్ అయింది!');
+    } catch (err) {
+      if (err && err.name !== 'AbortError') showAlert('బ్యాకప్ విఫలమైంది!', 'error');
+    }
+  };
+
+  // 3. రీస్టోర్ నొక్కినప్పుడు అదే ఫైల్‌ను ఎత్తుకోవడానికి అన్ని ఫైల్ రకాలను అనుమతించడం
+  const impInp = document.getElementById('import-file');
+  if (impInp) impInp.setAttribute('accept', '*/*');
+})();
+</script>
