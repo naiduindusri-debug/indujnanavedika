@@ -3359,3 +3359,430 @@ window.IV_BOOKS_PART1 = [
     setTimeout(arrangePracharamButtonsOnce, 300);
   })();
   </script>
+<!-- === SIMPLE 'గ్రంథము మార్చు' MODAL + BOX-IN-BOX SMART SHORTCUTS === -->
+<div class="modal-overlay" id="iv-swap-book-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">🔄 గ్రంథము మార్చు (ఈరోజు)</div>
+      <button type="button" class="modal-close" onclick="closeModal('iv-swap-book-modal')">×</button>
+    </div>
+    <div id="iv-swap-body"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // 1. పెద్ద బాక్స్ పూర్తిగా తీసేసి, రాత్రి 12 దాటితే మాయమయ్యే సన్నని '🔄 గ్రంథము మార్చు' బటన్ పెట్టడం
+  window.renderTodayPracharamEntries = function() {
+    const oldList = document.getElementById('today-pracharam-entries-list');
+    if (oldList && oldList.parentElement) {
+      oldList.parentElement.style.display = 'none';
+    }
+
+    const todayStr = getTodayISO();
+    const todayEntries = (appData.pracharam || []).filter(p => p.date === todayStr);
+
+    let bar = document.getElementById('iv-simple-swap-bar');
+    const mainCard = document.querySelector('#page-pracharam .main-pr-card');
+    if (!bar && mainCard) {
+      bar = document.createElement('div');
+      bar.id = 'iv-simple-swap-bar';
+      bar.style.marginBottom = '12px';
+      mainCard.insertAdjacentElement('afterend', bar);
+    }
+    if (!bar) return;
+
+    if (!todayEntries.length) {
+      bar.style.display = 'none';
+      bar.innerHTML = '';
+      return;
+    }
+
+    bar.style.display = 'block';
+    bar.innerHTML = `
+      <button type="button" onclick="openSimpleSwapModal()"
+        style="width:100%;padding:10px 14px;border-radius:11px;border:2px solid #F59E0B;background:linear-gradient(135deg,#FFFBEB,#FEF3C7);color:#92400E;font-size:14.5px;font-weight:900;display:flex;align-items:center;justify-content:space-between;cursor:pointer;box-shadow:0 3px 8px rgba(245,158,11,0.18);">
+        <span>🔄 గ్రంథము మార్చు</span>
+        <span style="background:#D97706;color:#fff;padding:2px 9px;border-radius:8px;font-size:12px;">ఈరోజు: ${todayEntries.length} ఊర్లు ▸</span>
+      </button>`;
+  };
+
+  // 2. '🔄 గ్రంథము మార్చు' నొక్కగానే ఈరోజు ఊర్లు కనిపిస్తాయి
+  window.openSimpleSwapModal = function() {
+    const todayStr = getTodayISO();
+    const list = (appData.pracharam || []).filter(p => p.date === todayStr);
+    const body = document.getElementById('iv-swap-body');
+    if (!body) return;
+
+    if (!list.length) {
+      body.innerHTML = `<div style="text-align:center;color:#64748B;padding:18px;font-weight:800;">ఈరోజు నమోదులు లేవు.</div>`;
+    } else {
+      body.innerHTML = `
+        <div style="font-size:12.5px;font-weight:800;color:#475569;margin-bottom:8px;">ఏ ఊరిలో గ్రంథం మార్చాలో ఆ ఊరు నొక్కండి:</div>
+        ${list.map((p, i) => `
+          <div onclick="openVillageSwapEditor('${p.id}')"
+            style="padding:11px 12px;border-radius:10px;border:1.5px solid #3B82F6;background:#EFF6FF;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
+            <div>
+              <div style="font-size:14.5px;font-weight:900;color:#1E1B4B;">${i + 1}. ${p.village}</div>
+              <div style="font-size:12px;font-weight:800;color:#059669;">📚 ${p.totalBooks || 0} గ్రంథాలు • ₹${p.totalAmount || 0}</div>
+            </div>
+            <span style="background:#1D4ED8;color:#fff;padding:5px 10px;border-radius:8px;font-size:12px;font-weight:900;">మార్చు ▸</span>
+          </div>`).join('')}
+      `;
+    }
+    openModal('iv-swap-book-modal');
+  };
+
+  // 3. ఊరు నొక్కగానే లోపలికి వెళ్లి గ్రంథాలు తగ్గించి / కొత్త గ్రంథం కలిపే సింపుల్ ఎడిటర్
+  window.openVillageSwapEditor = function(prId) {
+    const p = (appData.pracharam || []).find(x => x.id === prId);
+    const body = document.getElementById('iv-swap-body');
+    if (!p || !body) return;
+
+    const items = p.items || [];
+    const curHtml = items.length ? items.map((it, idx) => `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border:1.5px solid #CBD5E1;border-radius:9px;background:#fff;margin-bottom:7px;">
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:13.5px;font-weight:900;color:#1E1B4B;">${idx + 1}. ${it.name}</div>
+          <div style="font-size:12px;font-weight:800;color:#059669;">₹${it.price} × ${it.qty} = ₹${it.amount}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" onclick="adjustSwapItemQty('${p.id}', ${idx}, -1)" style="width:32px;height:32px;border-radius:8px;border:1.5px solid #FCA5A5;background:#FEE2E2;color:#DC2626;font-size:18px;font-weight:900;cursor:pointer;">-</button>
+          <span style="min-width:24px;text-align:center;font-size:16px;font-weight:900;color:#DC2626;">${it.qty}</span>
+          <button type="button" onclick="adjustSwapItemQty('${p.id}', ${idx}, 1)" style="width:32px;height:32px;border-radius:8px;border:none;background:#059669;color:#fff;font-size:18px;font-weight:900;cursor:pointer;">+</button>
+        </div>
+      </div>`).join('') : '<div style="color:#64748B;font-size:13px;font-weight:800;padding:8px;">గ్రంథాలు లేవు.</div>';
+
+    const bookOpts = (appData.books || []).filter(b => (Number(b.stock) || 0) > 0).map((b, i) =>
+      `<option value="${b.id}">${i + 1}. ${b.name} (₹${b.price} | నిల్వ: ${b.stock})</option>`
+    ).join('');
+
+    body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <button type="button" onclick="openSimpleSwapModal()" class="btn btn-soft btn-sm">◂ వెనక్కి</button>
+        <span style="font-size:14.5px;font-weight:900;color:#1E1B4B;">📍 ${p.village}</span>
+      </div>
+      <div style="font-size:12px;font-weight:900;color:#475569;margin-bottom:5px;">ఇచ్చిన గ్రంథాలు (- నొక్కితే స్టాక్ తిరిగి జమ అవుతుంది):</div>
+      ${curHtml}
+      <div style="background:#ECFDF5;border:1.5px solid #10B981;border-radius:10px;padding:9px;margin-top:10px;">
+        <div style="font-size:12.5px;font-weight:900;color:#065F46;margin-bottom:6px;">+ బదులుగా కొత్త గ్రంథం కలపండి:</div>
+        <select id="iv-swap-new-bk" class="form-control" style="margin-bottom:7px;font-size:13px;">${bookOpts}</select>
+        <div style="display:flex;gap:8px;">
+          <input type="number" id="iv-swap-new-qty" class="form-control" value="1" min="1" style="width:75px;text-align:center;">
+          <button type="button" class="btn btn-success" style="flex:1;padding:9px;" onclick="addSwapNewBook('${p.id}')">+ జత చేయండి</button>
+        </div>
+      </div>
+    `;
+  };
+    window.adjustSwapItemQty = function(prId, idx, delta) {
+      const p = (appData.pracharam || []).find(x => x.id === prId);
+      if (!p || !p.items || !p.items[idx]) return;
+      const it = p.items[idx];
+      const b = (appData.books || []).find(x => x.id === it.bookId || x.name === it.name);
+
+      if (delta > 0) {
+        if (!b || (Number(b.stock) || 0) <= 0) return showAlert('నిల్వలో స్టాక్ లేదు!', 'error');
+        b.stock = Number(b.stock) - 1;
+        it.qty = Number(it.qty) + 1;
+        it.amount = it.qty * (Number(it.price) || 0);
+      } else {
+        if (b) b.stock = (Number(b.stock) || 0) + 1;
+        it.qty = Number(it.qty) - 1;
+        if (it.qty <= 0) p.items.splice(idx, 1);
+        else it.amount = it.qty * (Number(it.price) || 0);
+      }
+
+      p.totalBooks = p.items.reduce((s, x) => s + (Number(x.qty) || 0), 0);
+      p.totalAmount = p.items.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+      saveLocalData(true);
+      refreshAllUI();
+      openVillageSwapEditor(prId);
+      showAlert('గ్రంథం మార్పు అప్‌డేట్ అయింది!');
+    };
+
+    window.addSwapNewBook = function(prId) {
+      const p = (appData.pracharam || []).find(x => x.id === prId);
+      const selId = document.getElementById('iv-swap-new-bk')?.value;
+      const qty = Math.max(1, Number(document.getElementById('iv-swap-new-qty')?.value) || 1);
+      const b = (appData.books || []).find(x => x.id === selId);
+      if (!p || !b) return;
+      if ((Number(b.stock) || 0) < qty) return showAlert(`నిల్వలో కేవలం ${b.stock} మాత్రమే ఉన్నాయి!`, 'error');
+
+      b.stock = Number(b.stock) - qty;
+      const price = Number(b.price) || 0;
+      const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+      p.items = p.items || [];
+      p.items.push({ bookId: b.id, name: b.name, qty, price, amount: qty * price, elder: '', phone: '', time: nowTime });
+      p.totalBooks = p.items.reduce((s, x) => s + (Number(x.qty) || 0), 0);
+      p.totalAmount = p.items.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+
+      saveLocalData(true);
+      refreshAllUI();
+      openVillageSwapEditor(prId);
+      showAlert(`"${b.name}" జత చేయబడింది!`);
+    };
+
+    // 4. పేర్లు కామాతో పక్కపక్కన కలవకుండా ఎవరి పేరు వారిదే సపరేట్‌గా సేవ్ చేయడం
+    window.savePracharam = function() {
+      const date = document.getElementById('pr-date').value || getTodayISO();
+      const village = (document.getElementById('pr-village').value || '').trim();
+      const panchayat = (document.getElementById('pr-panchayat').value || '').trim();
+      const mandal = (document.getElementById('pr-mandal').value || '').trim();
+      const district = (document.getElementById('pr-district').value || '').trim();
+      const elder = (document.getElementById('pr-elder').value || '').trim();
+      const phone = (document.getElementById('pr-phone').value || '').trim();
+      const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+      if (!village) return showAlert('గ్రామం పేరు తప్పనిసరిగా రాయండి!', 'error');
+
+      const newItems = [];
+      let addBooks = 0, addAmount = 0;
+
+      Object.keys(selectedPrBooks || {}).forEach(id => {
+        const qty = Number(selectedPrBooks[id]) || 0;
+        const b = appData.books.find(x => x.id === id);
+        if (b && qty > 0) {
+          const effPrice = (window.ivTempPrices[id] !== undefined) ? Number(window.ivTempPrices[id]) : (Number(b.price) || 0);
+          const amt = qty * effPrice;
+          newItems.push({ bookId: b.id, name: b.name, qty, price: effPrice, amount: amt, elder, phone, time: nowTime });
+          addBooks += qty;
+          addAmount += amt;
+          b.stock = Math.max(0, (Number(b.stock) || 0) - qty);
+        }
+      });
+
+      const dayMembers = (appData.dailyMembers && Array.isArray(appData.dailyMembers[date])) ? [...appData.dailyMembers[date]] : [];
+
+      // ఇదే తేదీన ఇదే గ్రామం ఉంటే ఆ ఊరి రికార్డులో జత చేయడం (కానీ పేర్లు కామాతో కలపకుండా ప్రతి ఐటమ్‌లో ఎవరి పేరు వారిదే ఉంచడం)
+      const existing = (appData.pracharam || []).find(p =>
+        p.date === date && (p.village || '').trim().toLowerCase() === village.toLowerCase()
+      );
+
+      if (existing) {
+        existing.items = (existing.items || []).concat(newItems);
+        existing.totalBooks = (Number(existing.totalBooks) || 0) + addBooks;
+        existing.totalAmount = (Number(existing.totalAmount) || 0) + addAmount;
+        if (panchayat) existing.panchayat = panchayat;
+        if (mandal) existing.mandal = mandal;
+        if (district) existing.district = district;
+        if (dayMembers.length) existing.members = dayMembers;
+        existing.time = nowTime;
+      } else {
+        appData.pracharam.push({
+          id: 'pr_' + Date.now(), date, time: nowTime, village, panchayat, mandal, district,
+          elder, phone, members: dayMembers, items: newItems, totalBooks: addBooks, totalAmount: addAmount
+        });
+      }
+
+      selectedPrBooks = {};
+      window.ivTempPrices = {};
+      activeRateBookId = null;
+
+      ['pr-village', 'pr-panchayat', 'pr-mandal', 'pr-district', 'pr-elder', 'pr-phone'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+
+      updatePrSelectedSummary();
+      saveLocalData(true);
+      refreshAllUI();
+      showAlert('గ్రామ ప్రచార వివరాలు సేవ్ అయ్యాయి!');
+    };
+    // 5. గ్రామ పెద్దల ఫోన్ నంబర్స్: కామాతో కలిసిన పేర్లను విడదీయడం + బాక్స్ లోపల షార్ట్‌కట్ బాక్సులు
+    let openElderCardKey = null;
+    let openElderSubTab = {};
+
+    window.toggleElderMainBox = function(key) {
+      openElderCardKey = (openElderCardKey === key) ? null : key;
+      window.renderEldersList();
+    };
+
+    window.toggleElderSubBox = function(e, key, tab) {
+      if (e) e.stopPropagation();
+      openElderSubTab[key] = (openElderSubTab[key] === tab) ? null : tab;
+      window.renderEldersList();
+    };
+
+    window.renderEldersList = function() {
+      const q = (document.getElementById('elder-search')?.value || '').trim().toLowerCase();
+      const lockedMap = (typeof getLockedElders === 'function') ? getLockedElders() : {};
+      const accounts = {};
+
+      function cleanSingleName(rawName) {
+        const s = (rawName || '').trim();
+        if (!s) return '';
+        const parts = s.split(',').map(x => x.trim()).filter(Boolean);
+        return parts[parts.length - 1] || s;
+      }
+
+      function getAcc(rawName, rawPhone, village, panchayat, mandal, district) {
+        const cleanPhone = (rawPhone || '').split(',').pop().replace(/\D/g, '').slice(-10);
+        const cleanName = cleanSingleName(rawName);
+        if (!cleanName && !cleanPhone) return null;
+        const key = cleanPhone ? ('ph_' + cleanPhone) : ('nm_' + cleanName.toLowerCase());
+        if (!accounts[key]) {
+          accounts[key] = {
+            key,
+            name: cleanName || 'పెద్ద పేరు లేదు',
+            phone: cleanPhone || '',
+            village: village || '',
+            panchayat: panchayat || '',
+            mandal: mandal || '',
+            district: district || '',
+            history:,
+            totalBooks: 0,
+            totalAmount: 0
+          };
+        } else {
+          if (cleanName && accounts[key].name === 'పెద్ద పేరు లేదు') accounts[key].name = cleanName;
+          if (village && !accounts[key].village) accounts[key].village = village;
+          if (panchayat && !accounts[key].panchayat) accounts[key].panchayat = panchayat;
+          if (mandal && !accounts[key].mandal) accounts[key].mandal = mandal;
+          if (district && !accounts[key].district) accounts[key].district = district;
+        }
+        return accounts[key];
+      }
+
+      (appData.pracharam ||).forEach(p => {
+        const items = Array.isArray(p.items) ? p.items :;
+        const hasItemElders = items.some(it => (it.elder && it.elder.trim()) || (it.phone && it.phone.trim()));
+
+        if (hasItemElders) {
+          const grouped = {};
+          items.forEach(it => {
+            const eName = cleanSingleName(it.elder || p.elder);
+            const ePhone = (it.phone || p.phone || '').split(',').pop().trim();
+            const eTime = it.time || p.time || '';
+            const subKey = `${p.date}_${eName}_${ePhone}_${eTime}`;
+            if (!grouped[subKey]) grouped[subKey] = { eName, ePhone, eTime, books:, qty: 0, amt: 0 };
+            grouped[subKey].books.push(it);
+            grouped[subKey].qty += Number(it.qty) || 0;
+            grouped[subKey].amt += Number(it.amount) || 0;
+          });
+
+          Object.values(grouped).forEach(grp => {
+            const acc = getAcc(grp.eName, grp.ePhone, p.village, p.panchayat, p.mandal, p.district);
+            if (acc) {
+              acc.history.push({
+                date: p.date, year: (p.date || '').split('-') || '', time: grp.eTime,
+                village: p.village, panchayat: p.panchayat, mandal: p.mandal, district: p.district,
+                books: grp.books, qty: grp.qty, amt: grp.amt
+              });
+              acc.totalBooks += grp.qty;
+              acc.totalAmount += grp.amt;
+            }
+          });
+        } else {
+          const acc = getAcc(p.elder, p.phone, p.village, p.panchayat, p.mandal, p.district);
+          if (acc) {
+            const qty = Number(p.totalBooks) || 0;
+            const amt = Number(p.totalAmount) || 0;
+            acc.history.push({
+              date: p.date, year: (p.date || '').split('-') || '', time: p.time || '',
+              village: p.village, panchayat: p.panchayat, mandal: p.mandal, district: p.district,
+              books: items, qty, amt
+            });
+            acc.totalBooks += qty;
+            acc.totalAmount += amt;
+          }
+        }
+      });
+      const list = Object.values(accounts).filter(acc =>
+        !q || acc.name.toLowerCase().includes(q) || acc.phone.includes(q) ||
+        acc.village.toLowerCase().includes(q) || acc.mandal.toLowerCase().includes(q)
+      );
+
+      const box = document.getElementById('elders-list');
+      if (!box) return;
+      if (!list.length) {
+        box.innerHTML = `<div style="text-align:center;color:#475569;padding:22px;font-weight:800;">గ్రామ పెద్దల వివరాలు లేవు.</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map((acc, idx) => {
+        const isOpen = (openElderCardKey === acc.key);
+        const subTab = openElderSubTab[acc.key] || null;
+        const isLocked = !!lockedMap[acc.key];
+        const safeLabel = (acc.name || acc.phone).replace(/'/g, "\\'");
+
+        const cardBorder = isLocked ? '#DC2626' : '#3B82F6';
+        const headerBg = isLocked ? 'linear-gradient(135deg,#FEE2E2,#FEF2F2)' : 'linear-gradient(135deg,#EFF6FF,#FFFFFF)';
+        const bodyBg = isLocked ? '#FEF2F2' : '#FFFFFF';
+
+        let subContent = '';
+        if (isOpen && subTab === 'addr') {
+          subContent = `
+            <div style="background:#FFFBEB;border:1.5px solid #F59E0B;border-radius:9px;padding:9px 10px;margin-top:8px;font-size:12.5px;font-weight:800;color:#78350F;line-height:1.6;">
+              <div>🏡 ఊరు: <b>${acc.village || '-'}</b></div>
+              <div>🏛️ పంచాయతీ: <b>${acc.panchayat || '-'}</b></div>
+              <div>🗺️ మండలం: <b>${acc.mandal || '-'}</b> • జిల్లా: <b>${acc.district || '-'}</b></div>
+            </div>`;
+        } else if (isOpen && subTab === 'books') {
+          const histHtml = acc.history.slice().reverse().map(h => {
+            const bRows = (h.books || []).map((b, bi) => `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed #E2E8F0;font-size:12px;font-weight:800;">
+                <span style="flex:1;color:#1E293B;">${bi + 1}. ${b.name}</span>
+                <span style="white-space:nowrap;background:#ECFDF5;color:#059669;border:1px solid #A7F3D0;padding:2px 7px;border-radius:6px;font-weight:900;">${b.qty} × ₹${b.price} = ₹${b.amount}</span>
+              </div>`).join('');
+
+            return `
+              <div style="background:#FFFFFF;border:1.5px solid #CBD5E1;border-radius:9px;padding:8px 9px;margin-top:7px;">
+                <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;color:#1E1B4B;border-bottom:1px dashed #CBD5E1;padding-bottom:4px;margin-bottom:4px;">
+                  <span>📅 ${formatIndDate(h.date)} (${h.year}) ${h.time ? '• ⏰ ' + h.time : ''}</span>
+                  <span style="color:#059669;">${h.qty} గ్రంథాలు • ₹${h.amt}</span>
+                </div>
+                ${bRows}
+              </div>`;
+          }).join('');
+
+          subContent = `
+            <div style="margin-top:8px;">
+              <div style="font-size:12.5px;font-weight:900;color:#15803D;background:#ECFDF5;padding:6px 9px;border-radius:8px;border:1px solid #A7F3D0;">
+                📊 మొత్తం: <b>${acc.totalBooks} గ్రంథాలు</b> • విలువ: <b>₹${acc.totalAmount}</b>
+              </div>
+              ${histHtml}
+            </div>`;
+        }
+
+        return `
+          <div class="iv-elder-card" style="background:${bodyBg};border:2.5px solid ${cardBorder};border-radius:12px;margin-bottom:10px;overflow:hidden;">
+            <div onclick="toggleElderMainBox('${acc.key}')" style="padding:11px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;background:${headerBg};">
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:15px;font-weight:900;color:${isLocked ? '#991B1B' : '#1E1B4B'};">${idx + 1}. ${isLocked ? '🔒' : '👤'} ${acc.name}</div>
+                <div style="font-size:13.5px;font-weight:800;color:${isLocked ? '#DC2626' : '#059669'};margin-top:2px;">📞 ${acc.phone || 'నంబర్ లేదు'}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                ${acc.phone && !isLocked ? `
+                  <a href="tel:${acc.phone}" onclick="event.stopPropagation()" style="background:#1D4ED8;color:#fff;padding:6px 9px;border-radius:8px;font-size:12px;font-weight:900;text-decoration:none;">📞</a>
+                  <a href="https://wa.me/91${acc.phone.slice(-10)}" target="_blank" onclick="event.stopPropagation()" style="background:#059669;color:#fff;padding:6px 9px;border-radius:8px;font-size:12px;font-weight:900;text-decoration:none;">💬</a>
+                ` : ''}
+                ${acc.phone && isLocked ? `<span style="background:#FCA5A5;color:#7F1D1D;padding:6px 9px;border-radius:8px;font-size:12px;font-weight:900;">🚫</span>` : ''}
+                <span style="font-size:13px;font-weight:900;color:${isLocked ? '#991B1B' : '#1E3A8A'};padding-left:4px;">${isOpen ? '▲' : '▼'}</span>
+              </div>
+            </div>
+
+            ${isOpen ? `
+              <div onclick="event.stopPropagation()" style="padding:10px 12px;border-top:1.5px solid ${cardBorder};background:${bodyBg};">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+                  <button type="button" onclick="toggleElderSubBox(event,'${acc.key}','addr')"
+                    style="padding:8px;border-radius:8px;border:1.5px solid #F59E0B;background:${subTab === 'addr' ? '#F59E0B' : '#FFFBEB'};color:${subTab === 'addr' ? '#fff' : '#92400E'};font-size:12.5px;font-weight:900;cursor:pointer;">
+                    🏡 చిరునామా ${subTab === 'addr' ? '▲' : '▼'}
+                  </button>
+                  <button type="button" onclick="toggleElderSubBox(event,'${acc.key}','books')"
+                    style="padding:8px;border-radius:8px;border:1.5px solid #10B981;background:${subTab === 'books' ? '#059669' : '#ECFDF5'};color:${subTab === 'books' ? '#fff' : '#065F46'};font-size:12.5px;font-weight:900;cursor:pointer;">
+                    📚 గ్రంథాలు (${acc.totalBooks}) ${subTab === 'books' ? '▲' : '▼'}
+                  </button>
+                </div>
+                ${subContent}
+                <button type="button" onclick="toggleElderLock(event,'${acc.key}','${safeLabel}')"
+                  style="width:100%;margin-top:9px;padding:9px;border-radius:8px;border:none;background:${isLocked ? '#059669' : '#DC2626'};color:#fff;font-size:13px;font-weight:900;cursor:pointer;">
+                  ${isLocked ? '🔓 అన్‌బ్లాక్ (లాక్ తీయండి)' : '🔒 లాక్ వేయండి'}
+                </button>
+              </div>` : ''}
+          </div>`;
+      }).join('');
+    };
+
+    renderTodayPracharamEntries();
+  })();
+  </script>
