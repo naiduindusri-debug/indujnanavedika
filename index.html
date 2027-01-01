@@ -1,1 +1,1814 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <link rel="manifest" href="manifest.json">
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(r => r.forEach(x => x.unregister()));
+    }
+  </script>
+  <meta charset="UTF-8">
+  <meta name="color-scheme" content="light only">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ఇందూ జ్ఞాన వేదిక</title>
+  <style>
+    :root {
+      color-scheme: light only;
+      --primary: #130D66; --primary-light: #1E168A; --gold: #D97706;
+      --bg: #F8F6F2; --card: #FFFFFF; --text: #1E293B;
+      --muted: #64748B; --border: #E2E8F0;
+      --success: #059669; --danger: #DC2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 92px; overflow-x: hidden; }
 
+    @keyframes goldenHeaderGlow {
+      0%, 100% { box-shadow: 0 3px 12px rgba(245,158,11,0.55); border-bottom-color: #F59E0B; }
+      50% { box-shadow: 0 5px 22px rgba(251,191,36,0.95); border-bottom-color: #FDE047; }
+    }
+    .app-header {
+      background: linear-gradient(180deg, #130D66 0%, #1E168A 100%);
+      color: #fff; padding: 10px 12px 0 12px;
+      border-bottom: 3.5px solid #F59E0B;
+      animation: goldenHeaderGlow 2.8s infinite ease-in-out;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .header-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-bottom: 8px; }
+    .lamp-box { width: 50px; height: 62px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .header-center { text-align: center; flex: 1; line-height: 1.35; }
+    .header-bless { font-size: 10.5px; color: #FDE68A; font-weight: 700; }
+    .header-top-tag { font-size: 11.5px; color: #7DD3FC; font-weight: 800; text-shadow: 0 1px 2px rgba(0,0,0,0.35); }
+    .header-samithi { font-size: 15px; color: #86EFAC; font-weight: 800; text-shadow: 0 1px 2px rgba(0,0,0,0.35); }
+    .header-title { font-size: 20px; font-weight: 900; color: #FFFFFF; text-shadow: 0 2px 4px rgba(0,0,0,0.45); }
+    .header-sub { font-size: 12.5px; color: #FBBF24; font-weight: 800; text-shadow: 0 1px 2px rgba(0,0,0,0.35); }
+    #cloud-sync-badge {
+      text-align: center; font-size: 11.5px; font-weight: 800; padding: 5px 10px;
+      background: #ECFDF5; color: #059669; border-top: 1px solid rgba(255,255,255,0.25);
+      margin: 0 -12px; transition: all 0.3s;
+    }
+
+    .container { padding: 12px; max-width: 600px; margin: 0 auto; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .card { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 12px; border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+    .section-title { font-size: 15px; font-weight: 800; color: var(--primary); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat-card { border-radius: 12px; padding: 11px 6px; text-align: center; }
+    .stat-card:nth-child(1) { background: #FFF1F2; border: 1.5px solid #FDA4AF; border-top: 4px solid #E11D48; }
+    .stat-card:nth-child(2) { background: #EFF6FF; border: 1.5px solid #93C5FD; border-top: 4px solid #1D4ED8; }
+    .stat-card:nth-child(3) { background: #ECFDF5; border: 1.5px solid #6EE7B7; border-top: 4px solid #059669; }
+    .stat-label { font-size: 11px; color: var(--muted); font-weight: 800; margin-bottom: 4px; }
+    .stat-value { font-size: 18px; font-weight: 900; }
+
+    .low-stock-banner {
+      background: linear-gradient(135deg, #FFFBEB, #FEF3C7); border-radius: 13px; padding: 11px 12px;
+      margin-bottom: 12px; border: 2px solid #F59E0B; display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+    }
+    .low-stock-banner.danger-active { border-color: #EF4444; background: linear-gradient(135deg, #FEF2F2, #FEE2E2); }
+    .low-stock-text { font-size: 14px; font-weight: 800; color: #92400E; }
+    .low-stock-banner.danger-active .low-stock-text { color: var(--danger); }
+    .low-stock-btn-pill {
+      background: linear-gradient(135deg, #D97706, #B45309); color: #fff; padding: 7px 12px;
+      border-radius: 9px; font-size: 13px; font-weight: 900; white-space: nowrap; flex-shrink: 0;
+    }
+    .low-stock-banner.danger-active .low-stock-btn-pill { background: linear-gradient(135deg, #DC2626, #991B1B); }
+
+    #page-home .reports-title {
+      justify-content: center; text-align: center; background: linear-gradient(135deg, #EFF6FF, #DBEAFE);
+      color: #1E3A8A; border: 1.8px solid #3B82F6; border-radius: 10px; padding: 8px 12px; font-size: 15.5px; font-weight: 900;
+    }
+
+    .btn-stack { display: flex; flex-direction: column; gap: 10px; }
+    .btn {
+      width: 100%; padding: 13px 14px; border-radius: 11px; border: none; font-size: 15px; font-weight: 800;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+      touch-action: manipulation; user-select: none;
+    }
+    .btn:active { opacity: 0.88; }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: #fff; }
+    .btn-royal-blue { background: linear-gradient(135deg, #1E3A8A, #1D4ED8); color: #fff; }
+    .btn-gold { background: linear-gradient(135deg, #D97706, #B45309); color: #fff; }
+    .btn-dharma { background: linear-gradient(135deg, #FEF3C7, #FDE68A); color: #78350F; border: 2px solid #D97706; }
+    .btn-panchang { background: linear-gradient(135deg, #EA580C, #C2410C); color: #fff; }
+    .btn-purple { background: linear-gradient(135deg, #7E22CE, #6B21A8); color: #fff; }
+    .btn-sky { background: linear-gradient(135deg, #0284C7, #0369A1); color: #fff; }
+    .btn-success { background: linear-gradient(135deg, #059669, #047857); color: #fff; }
+    .btn-danger { background: linear-gradient(135deg, #DC2626, #991B1B); color: #fff; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
+    .btn-soft { background: #F1F5F9; color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 7px 10px; font-size: 12.5px; border-radius: 8px; width: auto; }
+    .form-group { margin-bottom: 9px; }
+    .form-label { display: block; font-size: 12.5px; font-weight: 800; margin-bottom: 3px; color: #130D66; }
+    .form-control { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1.8px solid #CBD5E1; font-size: 14.5px; font-weight: 700; background: #fff; color: var(--text); }
+    .form-control:focus { outline: none; border-color: #D97706; background: #FFFBEB; }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    ::placeholder { color: #94A3B8; font-weight: 500; }
+
+    input[type="date"] { position: relative; color: transparent !important; }
+    input[type="date"]::-webkit-datetime-edit { color: transparent !important; }
+    input[type="date"]::before {
+      content: attr(data-ind-date); position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+      color: #1E293B; font-weight: 800; font-size: 14.5px; pointer-events: none;
+    }
+    #pr-date::before { left: 50%; transform: translate(-50%, -50%); width: 100%; text-align: center; color: #9A3412; font-size: 15.5px; font-weight: 900; }
+
+    .book-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; margin-bottom: 9px; }
+    .book-title-line { font-size: 15px; font-weight: 800; color: var(--primary); line-height: 1.35; }
+    .book-pub-meta { font-size: 12px; font-weight: 700; color: #475569; margin: 3px 0 8px 0; padding-bottom: 7px; border-bottom: 1px dashed var(--border); display: flex; gap: 8px; }
+    .book-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .badge-price { background: #ECFDF5; color: #065F46; padding: 4px 9px; border-radius: 7px; font-size: 13px; font-weight: 800; }
+    .badge-stock { background: #EFF6FF; color: #1E40AF; padding: 4px 9px; border-radius: 7px; font-size: 13px; font-weight: 800; }
+    .badge-stock.low { background: #FEF2F2; color: var(--danger); }
+
+    #page-pracharam .main-pr-card { background: linear-gradient(180deg, #FFFFFF 0%, #FFFBEB 100%); border: 2px solid #F59E0B; }
+    #page-pracharam .pr-banner {
+      background: linear-gradient(135deg, #1E1B4B, #312E81); color: #fff; border: 2px solid #F59E0B;
+      border-radius: 10px; padding: 8px 12px; font-size: 15.5px; font-weight: 900; text-align: center; width: 100%;
+    }
+    #pr-village, #pr-panchayat { background: #EFF6FF; border-color: #1D4ED8; color: #1E3A8A; }
+    #pr-mandal, #pr-district { background: #F0FDF4; border-color: #15803D; color: #14532D; }
+    #pr-elder, #pr-phone { background: #FDF4FF; border-color: #9333EA; color: #581C87; }
+    #page-pracharam.books-active .pr-top-header,
+    #page-pracharam.books-active .pr-village-fields-wrap { display: none !important; }
+    #page-pracharam.books-active #pr-selected-summary { max-height: 220px; overflow-y: auto; }
+
+    /* Zero-Shiver Select Books Modal */
+    #modal-select-books { padding: 0; align-items: stretch; }
+    #modal-select-books .modal-box { width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0; display: flex; flex-direction: column; padding: 12px 12px 24px 12px; }
+    #select-books-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 12px; overflow-anchor: none; }
+    .sel-book-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 76px; padding: 13px 10px; border-bottom: 1.5px solid #E2E8F0; }
+    .iv-book-col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 7px; }
+    .iv-title-wrap { font-size: 14.5px; font-weight: 800; color: #0F172A; line-height: 1.45; word-break: break-word; }
+    .iv-title-num { font-size: 22px; font-weight: 900; color: #B91C1C; margin-right: 6px; display: inline-block; line-height: 1.1; }
+    .iv-meta-wrap { font-size: 12.5px; font-weight: 800; color: #059669; line-height: 1.35; }
+    .iv-inline-rate { display: flex; align-items: center; gap: 6px; margin-top: 8px; height: 28px; }
+    .iv-inline-rate span { font-size: 12.5px; font-weight: 800; color: #B45309; white-space: nowrap; }
+    .iv-inline-rate input { width: 56px; height: 26px; padding: 0 3px; border: 1.5px solid #D97706; border-radius: 6px; text-align: center; font-size: 13.5px; font-weight: 900; color: #92400E; background: #FFFBEB; }
+
+    .qty-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .qty-btn { width: 38px; height: 38px; border-radius: 10px; font-size: 20px; font-weight: 900; cursor: pointer; touch-action: manipulation; user-select: none; background: #FFF1F2; color: #DC2626; border: 1.8px solid #FCA5A5; }
+    .qty-btn.plus { background: linear-gradient(135deg, #059669, #047857); color: #fff; border: none; }
+    .qty-val { display: inline-block; width: 36px; text-align: center; font-size: 22px; font-weight: 900; color: #94A3B8; font-variant-numeric: tabular-nums; }
+    .qty-val.qty-active { font-size: 26px; color: #DC2626; }
+
+    .bottom-wrapper { position: fixed; bottom: 0; left: 0; right: 0; background: #FFFFFF; z-index: 200; border-top: 2px solid var(--border); padding-bottom: 12px; box-shadow: 0 -4px 15px rgba(15,23,42,0.08); }
+    .bottom-nav { display: grid; grid-template-columns: repeat(4, 1fr); max-width: 600px; margin: 0 auto; padding: 5px; gap: 4px; }
+    .nav-item { background: transparent; border: none; padding: 6px 4px; border-radius: 11px; display: flex; flex-direction: column; align-items: center; gap: 2px; color: #475569; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .nav-icon { font-size: 20px; }
+    .nav-item.active { background: linear-gradient(135deg, #1E1B4B, #312E81); border-top: 3.5px solid #F59E0B; box-shadow: 0 4px 10px rgba(30,27,75,0.3); }
+    .nav-item.active, .nav-item.active span { color: #FFFFFF !important; font-weight: 900; }
+
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.65); z-index: 500; align-items: center; justify-content: center; padding: 12px; }
+    .modal-overlay.open { display: flex; }
+    .modal-box { background: #fff; border-radius: 16px; width: 100%; max-width: 480px; max-height: 88vh; overflow-y: auto; padding: 14px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 9px; margin-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .modal-title { font-size: 15.5px; font-weight: 900; color: var(--primary); }
+    .modal-close { background: #FEE2E2; color: var(--danger); border: none; width: 32px; height: 32px; border-radius: 8px; font-size: 20px; font-weight: 900; cursor: pointer; }
+
+    #indu-universal-toast {
+      position: fixed; top: 175px; left: 50%; transform: translateX(-50%) scale(0.92);
+      width: auto; min-width: 240px; max-width: 86%; padding: 12px 18px; border-radius: 16px;
+      display: flex; align-items: center; justify-content: center; gap: 10px; z-index: 99999;
+      opacity: 0; pointer-events: none; transition: all 0.2s ease; box-shadow: 0 12px 28px rgba(0,0,0,0.28);
+    }
+    #indu-universal-toast.show { opacity: 1; pointer-events: auto; transform: translateX(-50%) scale(1); }
+    #indu-universal-toast.toast-success { background: linear-gradient(135deg, #065F46, #059669); border: 2px solid #A7F3D0; color: #fff; }
+    #indu-universal-toast.toast-error { background: linear-gradient(135deg, #991B1B, #DC2626); border: 2px solid #FECACA; color: #fff; }
+    .sleek-tick { width: 26px; height: 26px; border-radius: 50%; background: #fff; color: #059669; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900; flex-shrink: 0; }
+    #indu-universal-toast.toast-error .sleek-tick { color: #DC2626; }
+
+    .iv-blur-area.locked { filter: blur(0.7px); opacity: 0.65; pointer-events: none; user-select: none; }
+    .iv-hist-line { padding: 8px 10px; border-radius: 9px; background: #FFFBEB; border: 1.5px solid #FDE047; font-size: 12px; font-weight: 800; color: #854D0E; margin-bottom: 7px; cursor: pointer; }
+    .village-row { padding: 10px 12px; border-radius: 11px; margin-bottom: 8px; border: 1px solid var(--border); border-left: 6px solid #10B981; background: #fff; }
+    .v-green { border-left-color: #10B981; background: #ECFDF5; }
+    .v-blue { border-left-color: #0284C7; background: #F0F9FF; }
+    .v-yellow { border-left-color: #EAB308; background: #FEFCE8; }
+    .v-orange { border-left-color: #F97316; background: #FFF7ED; }
+    .v-red { border-left-color: #DC2626; background: #FEF2F2; }
+    body.kb-open .app-header, body.kb-open .bottom-wrapper { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-row">
+    <div class="lamp-box" id="hdr-lamp-l"></div>
+    <div class="header-center">
+      <div class="header-bless">శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద యోగేశ్వరుల వారి దివ్య ఆశీస్సులతో...</div>
+      <div class="header-top-tag" id="hdr-top">త్రైతశకము-48</div>
+      <div class="header-samithi" id="hdr-samithi">ప్రబోధ సేవా సమితి</div>
+      <div class="header-title" id="hdr-title">ఇందూ జ్ఞాన వేదిక</div>
+      <div class="header-sub" id="hdr-sub">బొబ్బిలి శాఖ</div>
+    </div>
+    <div class="lamp-box" id="hdr-lamp-r"></div>
+  </div>
+  <div id="cloud-sync-badge">☁️ డేటా భద్రపరచబడింది ✔</div>
+</header>
+
+<main class="container">
+
+  <section id="page-home" class="page active">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">గ్రంథ రకాలు</div><div class="stat-value" id="stat-types">0</div></div>
+      <div class="stat-card"><div class="stat-label">మొత్తం స్టాక్</div><div class="stat-value" id="stat-stock">0</div></div>
+      <div class="stat-card"><div class="stat-label">స్టాక్ విలువ</div><div class="stat-value" id="stat-value">₹0</div></div>
+    </div>
+
+    <div class="low-stock-banner" id="low-stock-box" onclick="openLowStockModal()">
+      <div class="low-stock-text">⚠️ తగ్గిన గ్రంథాలు (≤<span id="low-limit-lbl">5</span>): <span id="low-count">0</span></div>
+      <span class="low-stock-btn-pill">➖ చూడండి</span>
+    </div>
+
+    <div class="card">
+      <div class="section-title reports-title">📊 వాట్సాప్ నివేదికలు</div>
+      <div class="btn-stack">
+        <button type="button" class="btn btn-success" onclick="openDailyReportPicker()">📄 ఈరోజు ప్రచార సమాచారము</button>
+        <button type="button" class="btn btn-royal-blue" onclick="openModal('modal-from-to')">📅 తేదీ నుండి తేదీ వరకు నివేదిక (From - To)</button>
+        <button type="button" class="btn btn-dharma" onclick="openDharmaReportModal()">🌹 ఇందూ జ్ఞాన ధర్మ ప్రచారం (నివేదిక)</button>
+        <button type="button" class="btn btn-panchang" onclick="openPanchangamModal()">📜 పంచాంగం</button>
+        <button type="button" class="btn btn-purple" onclick="openTopSellingModal()">📚 గ్రంథాల పంపిణీ విశ్లేషణ (%)</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="page-books" class="page">
+    <div class="card" style="padding:12px;">
+      <div style="margin-bottom:10px;">
+        <input type="text" id="book-search" class="form-control" style="border-color:#130D66;" placeholder="🔍 గ్రంథం పేరు వెతకండి..." oninput="renderBooks()">
+      </div>
+      <button type="button" class="btn btn-royal-blue" onclick="openBookModal()"><span style="color:#fff;font-size:20px;font-weight:900;">+</span> కొత్త గ్రంథం జత చేయండి</button>
+      <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+        <button type="button" id="toggle-reorder-btn" onclick="toggleReorderMode()" style="background:#FFFBEB;color:#92400E;border:1.5px solid #F59E0B;border-radius:8px;padding:5px 11px;font-size:12px;font-weight:800;cursor:pointer;">🔃 వరుస క్రమం</button>
+      </div>
+    </div>
+    <div id="books-list"></div>
+  </section>
+
+  <section id="page-pracharam" class="page">
+    <div class="card main-pr-card">
+      <div class="pr-top-header" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
+        <div class="pr-banner">🚩 గ్రామ ప్రచార నమోదు</div>
+        <input type="date" id="pr-date" class="form-control" style="background:#FFFBEB;border:2px solid #D97706;height:40px;">
+      </div>
+
+      <button type="button" id="pr-show-fields-chip" onclick="expandPrVillageFields()" style="display:none;width:100%;background:#EFF6FF;border:1.5px solid #3B82F6;color:#1E3A8A;border-radius:9px;padding:7px 10px;font-size:12.5px;font-weight:800;margin-bottom:8px;cursor:pointer;text-align:center;"></button>
+
+      <div class="pr-village-fields-wrap">
+        <div class="form-row-2">
+          <div class="form-group"><label class="form-label">గ్రామం పేరు</label><input type="text" id="pr-village" class="form-control" placeholder="ఉదా: బొబ్బిలి" oninput="smartAutoFillVillage(this.value)"></div>
+          <div class="form-group"><label class="form-label">గ్రామ పంచాయతీ</label><input type="text" id="pr-panchayat" class="form-control" placeholder="పంచాయతీ"></div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group"><label class="form-label">మండలం పేరు</label><input type="text" id="pr-mandal" class="form-control" placeholder="మండలం"></div>
+          <div class="form-group"><label class="form-label">జిల్లా పేరు</label><input type="text" id="pr-district" class="form-control" placeholder="జిల్లా"></div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group"><label class="form-label">గ్రామ పెద్ద పేరు</label><input type="text" id="pr-elder" class="form-control" placeholder="పెద్ద పేరు"></div>
+          <div class="form-group"><label class="form-label">ఫోన్ నంబర్</label><input type="tel" id="pr-phone" class="form-control" placeholder="10 అంకెలు" maxlength="10"></div>
+        </div>
+      </div>
+
+      <div id="pr-cart-wrapper" style="display:none;background:#FFFFFF;border-radius:10px;padding:6px 4px;margin-bottom:10px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px;">
+          <div style="background:#FFFFFF;padding:5px;text-align:center;">
+            <div style="font-size:11.5px;font-weight:800;color:#475569;">ఎంచుకున్న గ్రంథాలు</div>
+            <div id="pr-selected-count" style="font-size:19px;font-weight:900;color:#1D4ED8;margin-top:2px;">0</div>
+          </div>
+          <div style="background:#FFFFFF;padding:5px;text-align:center;">
+            <div style="font-size:11.5px;font-weight:800;color:#475569;">మొత్తం విలువ</div>
+            <div style="font-size:19px;font-weight:900;color:#15803D;margin-top:2px;">₹<span id="pr-selected-total">0</span></div>
+          </div>
+        </div>
+        <div id="pr-selected-summary"></div>
+      </div>
+
+      <div class="form-row-2">
+        <button type="button" class="btn btn-royal-blue" onclick="openSelectBooksModal()">📚 గ్రంథాలు ఎంచుకోండి</button>
+        <button type="button" class="btn btn-success" onclick="savePracharam()"><span style="color:#fff;font-size:18px;">✔</span> సేవ్ చేయండి</button>
+      </div>
+    </div>
+
+    <div class="card" style="border:2px solid #3B82F6;background:#F8FAFC;">
+      <div class="section-title" style="color:#1E3A8A;margin-bottom:8px;">📋 నేటి ప్రచార నమోదులు (మార్పు / తొలగింపు)</div>
+      <div id="today-pracharam-entries-list"></div>
+    </div>
+
+    <div class="btn-stack" style="margin-bottom:14px;">
+      <button type="button" class="btn btn-sky" onclick="openEldersModal()"><span style="filter:brightness(0) invert(1);">📞</span> గ్రామ పెద్దల ఫోన్ నంబర్స్</button>
+      <button type="button" class="btn btn-primary" onclick="openVillagesModal()">🎨 గ్రామ వివరాలు (5-రంగుల సమయ సూచిక)</button>
+      <button type="button" class="btn btn-danger" onclick="openRemarkVillageModal()">⚠️ సమస్యాత్మక గ్రామాలు</button>
+    </div>
+  </section>
+
+  <section id="page-settings" class="page">
+    <div class="card" style="border:1.5px solid #CBD5E1;">
+      <div class="section-title">
+        <span>⚙️ సంవత్సరం & హెచ్చరిక పరిమితి</span>
+        <button type="button" id="ivTopToggle" class="btn btn-gold btn-sm" onclick="toggleTopSettingsLock()">🔓 మార్చు</button>
+      </div>
+      <div id="ivTopArea" class="iv-blur-area locked">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#F8FAFC;padding:9px;border-radius:10px;margin-bottom:8px;border:1px solid #E2E8F0;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="background:#E0E7FF;color:#130D66;padding:7px 9px;border-radius:8px;font-weight:900;font-size:13px;">త్రైతశకము -</span>
+            <input type="number" id="ivY" style="width:68px;height:38px;text-align:center;font-size:16px;font-weight:900;border-radius:8px;border:2px solid #D97706;" value="48" disabled>
+          </div>
+          <span style="font-size:13px;font-weight:800;">సంవత్సరం</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#F8FAFC;padding:9px;border-radius:10px;border:1px solid #E2E8F0;">
+          <span style="font-size:13px;font-weight:800;">⚠️ తగ్గిన గ్రంథాల హెచ్చరిక</span>
+          <input type="number" id="ivL" style="width:68px;height:38px;text-align:center;font-size:16px;font-weight:900;border-radius:8px;border:2px solid #D97706;" value="5" disabled>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="border:1.5px solid #CBD5E1;">
+      <div class="section-title">
+        <span>☁️ డేటా & బ్యాకప్ సెట్టింగ్స్</span>
+        <button type="button" id="ivMasterBtn" class="btn btn-gold btn-sm" onclick="toggleDataBackupLock()">🔓 మార్చు</button>
+      </div>
+      <div id="iv-lock-note" style="font-size:12.5px;font-weight:900;padding:9px 12px;border-radius:12px;margin-bottom:10px;text-align:center;"></div>
+      <div id="ivSentLine" class="iv-hist-line" onclick="showAuditBooksModal('sent')">⬆️ చివరి సేవ్ (Cloud): వివరాలు చూడటానికి నొక్కండి 👆</div>
+      <div id="ivRecvLine" class="iv-hist-line" onclick="showAuditBooksModal('recv')">⬇️ చివరి రీస్టోర్ (Cloud): వివరాలు చూడటానికి నొక్కండి 👆</div>
+
+      <div id="ivDataArea" class="iv-blur-area locked" style="margin-top:10px;">
+        <div style="display:flex;align-items:center;gap:8px;background:#F8FAFC;padding:9px;border-radius:10px;margin-bottom:10px;border:1px solid #E2E8F0;">
+          <span style="font-size:13px;font-weight:800;white-space:nowrap;">👤 కోడ్:</span>
+          <input type="text" id="set-user-id" class="form-control" style="font-weight:900;border:2px solid #D97706;" placeholder="మీకు గుర్తుండే నంబర్ వేయండి" disabled>
+        </div>
+        <div class="btn-stack">
+          <button type="button" class="btn btn-success" onclick="pushToCloud(false)">☁️ గూగుల్ షీట్‌కు డేటా పంపండి (Save)</button>
+          <button type="button" class="btn btn-gold" onclick="pullFromCloud(false)">📥 గూగుల్ షీట్ నుండి డేటా తెచ్చుకోండి (Restore)</button>
+          <button type="button" class="btn" style="background:#0F766E;color:#fff;" onclick="exportPhoneBackup()">📤 ఫోన్ బ్యాకప్ ఫైల్ డౌన్‌లోడ్</button>
+          <button type="button" class="btn btn-primary" onclick="document.getElementById('import-file').click()">📂 బ్యాకప్ ఫైల్ నుండి రీస్టోర్ చేయండి</button>
+          <input type="file" id="import-file" accept=".json" style="display:none" onchange="importPhoneBackup(event)">
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="bottom-wrapper">
+  <nav class="bottom-nav">
+    <button type="button" class="nav-item active" id="nav-home" onclick="switchTab('home')"><span class="nav-icon">🏠</span><span>హోమ్</span></button>
+    <button type="button" class="nav-item" id="nav-books" onclick="switchTab('books')"><span class="nav-icon">📚</span><span>గ్రంథాలు</span></button>
+    <button type="button" class="nav-item" id="nav-pracharam" onclick="switchTab('pracharam')"><span class="nav-icon">🚩</span><span>ప్రచారం</span></button>
+    <button type="button" class="nav-item" id="nav-settings" onclick="switchTab('settings')"><span class="nav-icon">⚙️</span><span>సెట్టింగ్స్</span></button>
+  </nav>
+</div>
+
+<div id="indu-universal-toast">
+  <div class="sleek-tick" id="toast-icon">✔</div>
+  <div id="toast-text" style="font-size:14px;font-weight:800;line-height:1.35;"></div>
+</div>
+
+<!-- Add / Edit Book Modal -->
+<div class="modal-overlay" id="modal-book">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" id="book-modal-title">కొత్త గ్రంథం జత చేయండి</div>
+      <button type="button" class="modal-close" onclick="closeModal('modal-book')">×</button>
+    </div>
+    <input type="hidden" id="edit-book-id">
+    <div class="form-group"><label class="form-label">గ్రంథం పేరు</label><input type="text" id="bk-name" class="form-control"></div>
+    <div class="form-row-2">
+      <div class="form-group"><label class="form-label">ధర (₹)</label><input type="number" id="bk-price" class="form-control" min="0"></div>
+      <div class="form-group"><label class="form-label">నిల్వ స్టాక్</label><input type="number" id="bk-stock" class="form-control" min="0"></div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group"><label class="form-label">ముద్రణ సంవత్సరం</label><input type="text" id="bk-year" class="form-control" placeholder="ఉదా: 2024"></div>
+      <div class="form-group"><label class="form-label">పేజీలు</label><input type="number" id="bk-pages" class="form-control" placeholder="ఉదా: 120"></div>
+    </div>
+    <button type="button" class="btn btn-success" onclick="saveBook()">✅ గ్రంథం సేవ్ చేయండి</button>
+  </div>
+</div>
+
+<!-- Quick Price / Quick Stock Modal -->
+<div class="modal-overlay" id="modal-quick-num">
+  <div class="modal-box" style="max-width:340px;">
+    <div class="modal-header">
+      <div class="modal-title" id="qn-title">విలువ మార్చండి</div>
+      <button type="button" class="modal-close" onclick="closeModal('modal-quick-num')">×</button>
+    </div>
+    <div id="qn-book-name" style="font-size:14px;font-weight:800;color:#1E293B;margin-bottom:10px;"></div>
+    <input type="number" id="qn-input" class="form-control" style="font-size:20px;font-weight:900;text-align:center;margin-bottom:12px;" min="0">
+    <button type="button" class="btn btn-success" onclick="saveQuickNum()">✅ సేవ్ చేయండి</button>
+  </div>
+</div>
+
+<!-- Select Books Modal (Zero-Shiver) -->
+<div class="modal-overlay" id="modal-select-books">
+  <div class="modal-box">
+    <div class="modal-header">
+      <button type="button" class="btn btn-success btn-sm" onclick="toggleQuickAddBox()">+ కొత్తది</button>
+      <div class="modal-title">గ్రంథాలు ఎంచుకోండి</div>
+      <button type="button" class="modal-close" onclick="closeModal('modal-select-books')">×</button>
+    </div>
+    <div class="form-group" style="margin-bottom:8px;">
+      <input type="text" id="sel-book-search" class="form-control" placeholder="🔍 గ్రంథం వెతకండి..." oninput="renderSelectBooksList()">
+    </div>
+    <div id="quick-add-box" style="display:none;background:#ECFDF5;border:1.5px solid #10B981;border-radius:10px;padding:10px;margin-bottom:10px;">
+      <input type="text" id="qa-name" class="form-control" placeholder="కొత్త గ్రంథం పేరు" style="margin-bottom:8px;">
+      <div class="form-row-2" style="margin-bottom:8px;">
+        <input type="number" id="qa-price" class="form-control" placeholder="ధర (₹)" min="0">
+        <input type="number" id="qa-qty" class="form-control" placeholder="సంఖ్య" value="1" min="1">
+      </div>
+      <button type="button" class="btn btn-success btn-sm" style="width:100%;" onclick="quickAddNewBookToPracharam()">✅ లిస్టులో & ప్రచారంలో జత చేయి</button>
+    </div>
+    <div id="select-books-list"></div>
+    <button type="button" class="btn btn-primary" style="margin-top:8px;" onclick="closeModal('modal-select-books')">✔️ ఎంపిక పూర్తి చేయండి</button>
+  </div>
+</div>
+  <!-- Low Stock Modal -->
+  <div class="modal-overlay" id="modal-low-stock">
+    <div class="modal-box">
+      <div class="modal-header"><div class="modal-title" style="color:var(--danger);">⚠️ స్టాక్ తగ్గిన గ్రంథాలు</div><button type="button" class="modal-close" onclick="closeModal('modal-low-stock')">×</button></div>
+      <div id="low-stock-list"></div>
+    </div>
+  </div>
+
+  <!-- Daily Report Picker Modal -->
+  <div class="modal-overlay" id="modal-daily-picker">
+    <div class="modal-box" style="max-width:360px;">
+      <div class="modal-header"><div class="modal-title">📄 ప్రచార సమాచారము (తేదీ)</div><button type="button" class="modal-close" onclick="closeModal('modal-daily-picker')">×</button></div>
+      <div class="form-group"><label class="form-label">తేదీ ఎంచుకోండి</label><input type="date" id="daily-rep-date" class="form-control"></div>
+      <button type="button" class="btn btn-success" onclick="generateDailyReport()">📄 నివేదిక చూడండి</button>
+    </div>
+  </div>
+
+  <!-- From - To Report Modal -->
+  <div class="modal-overlay" id="modal-from-to">
+    <div class="modal-box">
+      <div class="modal-header"><div class="modal-title">📅 తేదీ నుండి తేదీ వరకు</div><button type="button" class="modal-close" onclick="closeModal('modal-from-to')">×</button></div>
+      <div class="form-row-2">
+        <div class="form-group"><label class="form-label">నుండి (From)</label><input type="date" id="rep-from" class="form-control"></div>
+        <div class="form-group"><label class="form-label">వరకు (To)</label><input type="date" id="rep-to" class="form-control"></div>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="generateFromToReport()">📄 నివేదిక చూడండి</button>
+    </div>
+  </div>
+
+  <!-- Indu Jnana Dharma Pracharam Report Modal -->
+  <div class="modal-overlay" id="modal-dharma-report">
+    <div class="modal-box">
+      <div class="modal-header"><div class="modal-title">🌹 ఇందూ జ్ఞాన ధర్మ ప్రచారం</div><button type="button" class="modal-close" onclick="closeModal('modal-dharma-report')">×</button></div>
+      <div class="form-row-2">
+        <div class="form-group"><label class="form-label">నుండి (From)</label><input type="date" id="dh-from" class="form-control"></div>
+        <div class="form-group"><label class="form-label">వరకు (To)</label><input type="date" id="dh-to" class="form-control"></div>
+      </div>
+      <div class="form-group"><label class="form-label">సభా స్థలం / మండలం వివరాలు (ఐచ్ఛికం)</label><input type="text" id="dh-place" class="form-control" placeholder="ఉదా: బొబ్బిలి మండలం"></div>
+      <button type="button" class="btn btn-dharma" onclick="generateDharmaReport()">🌹 నివేదిక తయారు చేయండి</button>
+    </div>
+  </div>
+
+  <!-- WhatsApp Report Preview Modal -->
+  <div class="modal-overlay" id="modal-report-preview">
+    <div class="modal-box">
+      <div class="modal-header"><div class="modal-title">📲 వాట్సాప్ నివేదిక</div><button type="button" class="modal-close" onclick="closeModal('modal-report-preview')">×</button></div>
+      <textarea id="report-text-area" class="form-control" rows="11" style="font-size:13.5px;margin-bottom:12px;background:#F8FAFC;line-height:1.45;" readonly></textarea>
+      <div class="btn-stack">
+        <button type="button" class="btn btn-success" onclick="shareReportWhatsApp()">📲 వాట్సాప్‌లో పంపండి</button>
+        <button type="button" class="btn btn-outline" onclick="copyReportText()">📋 కాపీ చేయండి</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panchangam & HD Card Modal -->
+  <div class="modal-overlay" id="modal-panchangam">
+    <div class="modal-box">
+      <div class="modal-header"><div class="modal-title">📜 నేటి పంచాంగం & HD కార్డు</div><button type="button" class="modal-close" onclick="closeModal('modal-panchangam')">×</button></div>
+      <div class="form-group"><label class="form-label">తేదీ</label><input type="date" id="pan-date" class="form-control" onchange="updatePanchangamFields()"></div>
+      <div class="form-row-2">
+        <div class="form-group"><label class="form-label">తెలుగు సంవత్సరం</label><input type="text" id="pan-year" class="form-control" value="శ్రీ పరాభవ నామ సంవత్సరం"></div>
+        <div class="form-group"><label class="form-label">ఆయనం / ఋతువు</label><input type="text" id="pan-rutuvu" class="form-control" value="దక్షిణాయనం • హేమంత ఋతువు"></div>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group"><label class="form-label">మాసం / పక్షం</label><input type="text" id="pan-masam" class="form-control" value="పుష్య మాసం • శుక్ల పక్షం"></div>
+        <div class="form-group"><label class="form-label">తిథి / నక్షత్రం</label><input type="text" id="pan-tithi" class="form-control" placeholder="ఉదా: తదియ • శ్రవణం"></div>
+      </div>
+      <div class="form-group"><label class="form-label">ప్రత్యేక సందేశం / సూక్తి</label><input type="text" id="pan-msg" class="form-control" value="త్రైత సిద్ధాంతమే సత్యం • ఆత్మజ్ఞానమే ముక్తి మార్గం"></div>
+      <div class="btn-stack" style="margin-top:8px;">
+        <button type="button" class="btn btn-panchang" onclick="downloadPanchangamHDCard()">🖼️ HD కార్డు డౌన్‌లోడ్ చేయండి</button>
+        <button type="button" class="btn btn-success" onclick="sharePanchangamText()">📲 వాట్సాప్‌లో పంచాంగం పంపండి</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Selling / Distribution Analysis Modal -->
+  <div class="modal-overlay" id="modal-top-selling">
+    <div class="modal-box">
+      <div class="modal-header"><div class="modal-title">📚 గ్రంథాల పంపిణీ విశ్లేషణ (%)</div><button type="button" class="modal-close" onclick="closeModal('modal-top-selling')">×</button></div>
+      <div id="top-selling-list"></div>
+    </div>
+  </div>
+
+  <!-- Elders Phone Numbers Modal -->
+  <div class="modal-overlay" id="modal-elders">
+    <div class="modal-box">
+      <div class="modal-header"><div class="modal-title">📞 గ్రామ పెద్దల ఫోన్ నంబర్స్</div><button type="button" class="modal-close" onclick="closeModal('modal-elders')">×</button></div>
+      <div class="form-group"><input type="text" id="elder-search" class="form-control" placeholder="🔍 గ్రామం లేదా పెద్ద పేరు వెతకండి..." oninput="renderEldersList()"></div>
+      <div id="elders-list"></div>
+    </div>
+  </div>
+
+  <!-- 5-Color Villages Modal -->
+  <div class="modal-overlay" id="modal-villages">
+    <div class="modal-box">
+      <div class="modal-header"><div class="modal-title">🎨 గ్రామ వివరాలు (5-రంగుల సూచిక)</div><button type="button" class="modal-close" onclick="closeModal('modal-villages')">×</button></div>
+      <div style="font-size:11.5px;font-weight:800;background:#F8FAFC;padding:8px;border-radius:9px;margin-bottom:9px;border:1px solid #E2E8F0;line-height:1.5;">
+        🟢 ≤30 రోజులు &nbsp;|&nbsp; 🔵 31-60 &nbsp;|&nbsp; 🟡 61-90 &nbsp;|&nbsp; 🟠 91-180 &nbsp;|&nbsp; 🔴 >180 రోజులు
+      </div>
+      <div class="form-group"><input type="text" id="village-search" class="form-control" placeholder="🔍 గ్రామం / మండలం వెతకండి..." oninput="renderVillagesList()"></div>
+      <div id="villages-list"></div>
+    </div>
+  </div>
+
+  <!-- Problem / Remark Villages Modal -->
+  <div class="modal-overlay" id="modal-remark-villages">
+    <div class="modal-box">
+      <div class="modal-header"><div class="modal-title" style="color:var(--danger);">⚠️ సమస్యాత్మక గ్రామాలు</div><button type="button" class="modal-close" onclick="closeModal('modal-remark-villages')">×</button></div>
+      <div class="form-group"><label class="form-label">గ్రామం పేరు</label><input type="text" id="rem-v-name" class="form-control" placeholder="గ్రామం పేరు"></div>
+      <div class="form-group"><label class="form-label">సమస్య / గమనిక వివరాలు</label><input type="text" id="rem-v-note" class="form-control" placeholder="కారణం రాయండి..."></div>
+      <button type="button" class="btn btn-danger" style="margin-bottom:12px;" onclick="saveRemarkVillage()">➕ జాబితాలో చేర్చండి</button>
+      <div id="remark-villages-list"></div>
+    </div>
+  </div>
+
+  <!-- Cloud Audit Books Modal -->
+  <div class="modal-overlay" id="modal-audit-books">
+    <div class="modal-box">
+      <div class="modal-header"><div class="modal-title" id="audit-modal-title">☁️ క్లౌడ్ డేటా వివరాలు</div><button type="button" class="modal-close" onclick="closeModal('modal-audit-books')">×</button></div>
+      <div id="audit-books-list"></div>
+    </div>
+  </div>
+<script>
+const STORAGE_KEY = "indu_jnana_vedika_v2";
+const USER_ID_KEY = "indu_unique_user_id";
+const PRICE_BANK_KEY = "iv_permanent_price_stock_bank_v1";
+const GS_DEFAULT_URL = "https://script.google.com/macros/s/AKfycbyXDhFiF0kGlb-m8fMzITJHOomV4RrA1NG8w6KGmyS1KhoFpFplAXsWXutpdY5BsjJv/exec";
+
+window.IV_BOOKS_PART1 = [
+  { name: "జనన మరణ సిద్ధాంతం", year: "2002", pages: "178" },
+  { name: "ప్రబోధ", year: "2002", pages: "96" },
+  { name: "ప్రబోధ తరంగాలు", year: "2003", pages: "120" },
+  { name: "త్రైత సిద్ధాంత భగవద్గీత", year: "2003", pages: "728" },
+  { name: "దేవాలయ రహస్యములు", year: "2004", pages: "354" },
+  { name: "గురువు-భగవంతుడు", year: "2004", pages: "172" },
+  { name: "మనిషి - మహర్షి", year: "2004", pages: "96" },
+  { name: "ఆధ్యాత్మిక ప్రశ్నలు - జవాబులు (1వ భాగం)", year: "2005", pages: "144" },
+  { name: "ఆధ్యాత్మిక ప్రశ్నలు - జవాబులు (2వ భాగం)", year: "2005", pages: "160" },
+  { name: "ఆధ్యాత్మిక ప్రశ్నలు - జవాబులు (3వ భాగం)", year: "2006", pages: "176" },
+  { name: "కర్మ సిద్ధాంతం", year: "2006", pages: "240" },
+  { name: "దైవ గ్రంథము (బైబిల్ - ఖురాన్ - భగవద్గీత)", year: "2007", pages: "320" },
+  { name: "మతము - మానవత్వము", year: "2007", pages: "168" },
+  { name: "ప్రబోధ వాణి (1వ భాగం)", year: "2008", pages: "192" },
+  { name: "ప్రబోధ వాణి (2వ భాగం)", year: "2008", pages: "208" },
+  { name: "జ్యోతిష్య శాస్త్రము - వాస్తు శాస్త్రము", year: "2008", pages: "184" },
+  { name: "మరణ రహస్యము", year: "2009", pages: "216" },
+  { name: "పునర్జన్మ సిద్ధాంతం", year: "2009", pages: "160" },
+  { name: "భక్తి - జ్ఞానం - వైరాగ్యం", year: "2009", pages: "152" },
+  { name: "ఆత్మ జ్ఞానం", year: "2010", pages: "224" },
+  { name: "ప్రబోధ గీతాలు", year: "2010", pages: "128" },
+  { name: "సృష్టి రహస్యము", year: "2010", pages: "256" },
+  { name: "యోగ శాస్త్రము", year: "2011", pages: "196" },
+  { name: "త్రైత సిద్ధాంతము", year: "2011", pages: "312" },
+  { name: "మహాభారత రహస్యములు", year: "2011", pages: "288" },
+  { name: "రామాయణ రహస్యములు", year: "2012", pages: "264" },
+  { name: "భాగవత రహస్యములు", year: "2012", pages: "272" },
+  { name: "శివ తత్వము", year: "2012", pages: "180" },
+  { name: "విష్ణు తత్వము", year: "2013", pages: "176" },
+  { name: "బ్రహ్మ తత్వము", year: "2013", pages: "168" },
+  { name: "అవతార రహస్యములు", year: "2013", pages: "232" },
+  { name: "కాల చక్రము", year: "2014", pages: "192" },
+  { name: "పంచభూతములు - పంచప్రాణములు", year: "2014", pages: "164" },
+  { name: "మోక్ష మార్గము", year: "2014", pages: "208" },
+  { name: "సద్గురు లక్షణములు", year: "2015", pages: "148" },
+  { name: "శిష్య లక్షణములు", year: "2015", pages: "140" },
+  { name: "ధ్యాన యోగము", year: "2015", pages: "172" },
+  { name: "కలియుగము (ఎప్పటికీ యుగాంతము కాదు)", year: "2016", pages: "212" },
+  { name: "అష్టాంగ యోగము", year: "2016", pages: "188" },
+  { name: "కుండలినీ శక్తి", year: "2016", pages: "196" },
+  { name: "మంత్ర శాస్త్రము", year: "2017", pages: "160" },
+  { name: "యజ్ఞ యాగాదులు - అంతరార్థము", year: "2017", pages: "184" },
+  { name: "తీర్థయాత్రలు - పుణ్యక్షేత్రాలు", year: "2017", pages: "156" },
+  { name: "వ్రతములు - పండుగలు", year: "2018", pages: "176" },
+  { name: "కుల వ్యవస్థ - వర్ణాశ్రమ ధర్మము", year: "2018", pages: "204" },
+  { name: "స్త్రీ - పురుష తత్వము", year: "2018", pages: "168" },
+  { name: "గృహస్థాశ్రమ ధర్మము", year: "2019", pages: "152" },
+  { name: "సన్యాస ధర్మము", year: "2019", pages: "144" },
+  { name: "విగ్రహారాధన రహస్యము", year: "2019", pages: "192" },
+  { name: "జీహాద్ అంటే యుద్ధమా?", year: "2020", pages: "136" }
+];
+  window.IV_BOOKS_PART2 = [
+    { name: "ధర్మ శాస్త్రం ఏది?", year: "2020", pages: "148" },
+    { name: "హిందూ మతము - ఇందూ ధర్మము", year: "2020", pages: "224" },
+    { name: "మతమార్పిడి", year: "2020", pages: "160" },
+    { name: "దేవుడు ఒక్కడేనా?", year: "2021", pages: "176" },
+    { name: "ప్రవక్తలు - అవతార పురుషులు", year: "2021", pages: "192" },
+    { name: "ఖురాన్ రహస్యములు", year: "2021", pages: "240" },
+    { name: "బైబిల్ రహస్యములు", year: "2021", pages: "232" },
+    { name: "వేద రహస్యములు", year: "2022", pages: "264" },
+    { name: "ఉపనిషత్తుల సారము", year: "2022", pages: "248" },
+    { name: "పురాణ రహస్యములు", year: "2022", pages: "256" },
+    { name: "సాంఖ్య యోగము", year: "2022", pages: "168" },
+    { name: "కర్మ యోగము", year: "2022", pages: "172" },
+    { name: "జ్ఞాన యోగము", year: "2022", pages: "180" },
+    { name: "భక్తి యోగము", year: "2022", pages: "164" },
+    { name: "రాజ యోగము", year: "2023", pages: "188" },
+    { name: "ఆత్మ - పరమాత్మ", year: "2023", pages: "196" },
+    { name: "జీవాత్మ - పరమాత్మ", year: "2023", pages: "184" },
+    { name: "మాయ - ప్రకృతి", year: "2023", pages: "176" },
+    { name: "త్రిగుణములు (సత్వ - రజో - తమో)", year: "2023", pages: "160" },
+    { name: "పాప - పుణ్యములు", year: "2023", pages: "152" },
+    { name: "స్వర్గ - నరకములు", year: "2023", pages: "168" },
+    { name: "మోక్షము అంటే ఏమిటి?", year: "2023", pages: "172" },
+    { name: "గురు గీత", year: "2023", pages: "192" },
+    { name: "ప్రబోధ సూక్తులు (1వ భాగం)", year: "2023", pages: "128" },
+    { name: "ప్రబోధ సూక్తులు (2వ భాగం)", year: "2023", pages: "136" },
+    { name: "సత్య దర్శనము", year: "2023", pages: "204" },
+    { name: "ఆధ్యాత్మిక విజ్ఞానము", year: "2024", pages: "216" },
+    { name: "మానవ జన్మ పరమార్థము", year: "2024", pages: "180" },
+    { name: "అజ్ఞానము - సుజ్ఞానము", year: "2024", pages: "164" },
+    { name: "అహంకారము - నిరహంకారము", year: "2024", pages: "156" },
+    { name: "మనస్సు - బుద్ధి - చిత్తము - అహంకారము", year: "2024", pages: "192" },
+    { name: "ఇంద్రియ నిగ్రహము", year: "2024", pages: "148" },
+    { name: "వైరాగ్యము", year: "2024", pages: "144" },
+    { name: "సత్సంగము", year: "2024", pages: "152" },
+    { name: "ధర్మ సంస్థాపన", year: "2024", pages: "208" },
+    { name: "యుగ ధర్మము", year: "2024", pages: "184" },
+    { name: "కల్కి అవతార రహస్యము", year: "2024", pages: "224" },
+    { name: "త్రైత శకము", year: "2024", pages: "196" },
+    { name: "ఆచార్య ప్రబోధానంద జీవిత చరిత్ర", year: "2024", pages: "320" },
+    { name: "ఇందూ జ్ఞాన వేదిక ఆశయములు", year: "2024", pages: "120" },
+    { name: "ప్రబోధ సేవా సమితి నియమావళి", year: "2024", pages: "112" },
+    { name: "తత్వ బోధ", year: "2024", pages: "168" },
+    { name: "ఆత్మ బోధ", year: "2024", pages: "160" },
+    { name: "వివేక చూడామణి రహస్యములు", year: "2024", pages: "240" },
+    { name: "వేదములు మనిషికి అవసరమా?", year: "2024", pages: "176" },
+    { name: "భగవద్గీత సారము", year: "2024", pages: "200" },
+    { name: "ప్రశ్నోత్తర మాలిక", year: "2024", pages: "188" },
+    { name: "జ్ఞాన దీపిక", year: "2024", pages: "164" },
+    { name: "త్రైత సిద్ధాంత ప్రశ్నలు - జవాబులు", year: "2024", pages: "212" },
+    { name: "శతము", year: "2024", pages: "250" }
+  ];
+
+  let appData = {
+    header: { top: "త్రైతశకము-48", samithi: "ప్రబోధ సేవా సమితి", title: "ఇందూ జ్ఞాన వేదిక", sub: "బొబ్బిలి శాఖ", lowLimit: 5 },
+    books: [],
+    pracharam: [],
+    remarkVillages: [],
+    gsUrl: GS_DEFAULT_URL
+  };
+  let selectedPrBooks = {};
+  window.ivTempPrices = {};
+  let activeRateBookId = null;
+  let reorderMode = false;
+  let qnTarget = { id: null, field: null };
+
+  function getTodayISO() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function formatIndDate(iso) {
+    if (!iso || !iso.includes('-')) return iso || '';
+    const p = iso.split('-');
+    return `${p[2]}-${p[1]}-${p[0]}`;
+  }
+
+  function syncDateOverlays() {
+    document.querySelectorAll('input[type="date"]').forEach(inp => {
+      if (!inp.value) inp.value = getTodayISO();
+      inp.setAttribute('data-ind-date', formatIndDate(inp.value));
+    });
+  }
+
+  function loadLocalData() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (raw && typeof raw === 'object') {
+        appData.header = Object.assign(appData.header, raw.header || {});
+        appData.books = Array.isArray(raw.books) ? raw.books : [];
+        appData.pracharam = Array.isArray(raw.pracharam) ? raw.pracharam : [];
+        appData.remarkVillages = Array.isArray(raw.remarkVillages) ? raw.remarkVillages : [];
+        if (raw.gsUrl) appData.gsUrl = raw.gsUrl;
+      }
+    } catch (e) {}
+
+    // పాత ధరల బ్యాంక్ & వాల్ట్ నుండి రికవరీ (ఎప్పటికీ జీరో కాకుండా)
+    let bank = {};
+    try { bank = JSON.parse(localStorage.getItem(PRICE_BANK_KEY) || '{}'); } catch (e) {}
+    if (!appData.books.length) {
+      let vault = null;
+      try { vault = JSON.parse(localStorage.getItem('iv_books_permanent_vault') || 'null'); } catch (e) {}
+      if (Array.isArray(vault) && vault.length) {
+        appData.books = vault;
+      } else {
+        appData.books = [...window.IV_BOOKS_PART1, ...window.IV_BOOKS_PART2].map((b, i) => ({
+          id: 'iv_bk_' + (i + 1), name: b.name, price: 0, stock: 0, pubYear: b.year, pages: b.pages
+        }));
+      }
+    }
+    appData.books.forEach(b => {
+      if (!b || !b.name) return;
+      b.name = b.name.replace('ఇప్పటికీ యుగాంతము కాదు', 'ఎప్పటికీ యుగాంతము కాదు');
+      const saved = bank[b.name];
+      if (saved) {
+        if ((!Number(b.price) || Number(b.price) === 0) && Number(saved.price) > 0) b.price = Number(saved.price);
+        if ((!Number(b.stock) || Number(b.stock) === 0) && Number(saved.stock) > 0) b.stock = Number(saved.stock);
+      }
+    });
+  }
+
+  function saveLocalData(autoSync = true) {
+    let bank = {};
+    try { bank = JSON.parse(localStorage.getItem(PRICE_BANK_KEY) || '{}'); } catch (e) {}
+    (appData.books || []).forEach(b => {
+      if (b && b.name && (Number(b.price) > 0 || Number(b.stock) > 0)) {
+        const cur = bank[b.name] || { price: 0, stock: 0 };
+        bank[b.name] = { price: Number(b.price) > 0 ? Number(b.price) : cur.price, stock: Number(b.stock) };
+      }
+    });
+    localStorage.setItem(PRICE_BANK_KEY, JSON.stringify(bank));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+    localStorage.setItem('iv_books_permanent_vault', JSON.stringify(appData.books));
+    if (autoSync && typeof pushToCloud === 'function') pushToCloud(true);
+  }
+  function drawBrassLamps() {
+    const svg = `<svg viewBox="0 0 60 80" width="44" height="58">
+      <defs>
+        <radialGradient id="flm" cx="50%" cy="60%" r="50%">
+          <stop offset="0%" stop-color="#FFFFFF"/><stop offset="45%" stop-color="#FDE047"/><stop offset="100%" stop-color="#EA580C" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="brs" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#B45309"/><stop offset="50%" stop-color="#FBBF24"/><stop offset="100%" stop-color="#92400E"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="30" cy="14" rx="8" ry="12" fill="url(#flm)"/>
+      <path d="M30 4 Q35 13 30 20 Q25 13 30 4 Z" fill="#FDE047"/>
+      <ellipse cx="30" cy="24" rx="18" ry="5" fill="url(#brs)"/>
+      <rect x="27" y="28" width="6" height="32" rx="2" fill="url(#brs)"/>
+      <ellipse cx="30" cy="44" rx="9" ry="3" fill="url(#brs)"/>
+      <path d="M14 68 Q30 58 46 68 L50 74 L10 74 Z" fill="url(#brs)"/>
+    </svg>`;
+    const l = document.getElementById('hdr-lamp-l');
+    const r = document.getElementById('hdr-lamp-r');
+    if (l) l.innerHTML = svg;
+    if (r) r.innerHTML = svg;
+  }
+
+  let toastTimer = null;
+  function showAlert(msg, type = 'success') {
+    const box = document.getElementById('indu-universal-toast');
+    const txt = document.getElementById('toast-text');
+    const ico = document.getElementById('toast-icon');
+    if (!box || !txt) return;
+    txt.textContent = msg;
+    box.className = 'show ' + (type === 'error' ? 'toast-error' : 'toast-success');
+    if (ico) ico.textContent = type === 'error' ? '!' : '✔';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { box.className = ''; }, 2400);
+  }
+
+  function openModal(id) {
+    syncDateOverlays();
+    const el = document.getElementById(id);
+    if (el) el.classList.add('open');
+  }
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('open');
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const p = document.getElementById('page-' + tab);
+    const n = document.getElementById('nav-' + tab);
+    if (p) p.classList.add('active');
+    if (n) n.classList.add('active');
+    window.scrollTo(0, 0);
+    if (tab === 'books') renderBooks();
+    if (tab === 'pracharam') renderTodayPracharamEntries();
+    if (tab === 'settings' && typeof renderSettingsUI === 'function') renderSettingsUI();
+  }
+
+  function refreshAllUI() {
+    const h = appData.header || {};
+    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setTxt('hdr-top', h.top || 'త్రైతశకము-48');
+    setTxt('hdr-samithi', h.samithi || 'ప్రబోధ సేవా సమితి');
+    setTxt('hdr-title', h.title || 'ఇందూ జ్ఞాన వేదిక');
+    setTxt('hdr-sub', h.sub || 'బొబ్బిలి శాఖ');
+
+    const books = appData.books || [];
+    const limit = Number(h.lowLimit) || 5;
+    let totalStock = 0, totalVal = 0, lowCount = 0;
+    books.forEach(b => {
+      const s = Number(b.stock) || 0;
+      const p = Number(b.price) || 0;
+      totalStock += s;
+      totalVal += (s * p);
+      if (s <= limit) lowCount++;
+    });
+
+    setTxt('stat-types', books.length);
+    setTxt('stat-stock', totalStock);
+    setTxt('stat-value', '₹' + totalVal.toLocaleString('en-IN'));
+    setTxt('low-limit-lbl', limit);
+    setTxt('low-count', lowCount);
+
+    const banner = document.getElementById('low-stock-box');
+    if (banner) banner.classList.toggle('danger-active', lowCount > 0);
+    renderBooks();
+    if (typeof renderTodayPracharamEntries === 'function') renderTodayPracharamEntries();
+  }
+    function toggleReorderMode() {
+      reorderMode = !reorderMode;
+      const btn = document.getElementById('toggle-reorder-btn');
+      if (btn) btn.textContent = reorderMode ? '✅ క్రమం పూర్తయింది' : '🔃 వరుస క్రమం';
+      renderBooks();
+    }
+
+    function moveBookOrder(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= appData.books.length) return;
+      const temp = appData.books[idx];
+      appData.books[idx] = appData.books[target];
+      appData.books[target] = temp;
+      saveLocalData(true);
+      renderBooks();
+    }
+
+    function renderBooks() {
+      const q = (document.getElementById('book-search')?.value || '').trim().toLowerCase();
+      const box = document.getElementById('books-list');
+      if (!box) return;
+      const list = (appData.books || []).map((b, i) => ({ b, i })).filter(({ b }) => !q || (b.name || '').toLowerCase().includes(q));
+      if (!list.length) {
+        box.innerHTML = `<div class="card" style="text-align:center;color:#64748B;font-weight:700;">గ్రంథాలు దొరకలేదు.</div>`;
+        return;
+      }
+      const limit = Number(appData.header.lowLimit) || 5;
+      box.innerHTML = list.map(({ b, i }) => {
+        const isLow = (Number(b.stock) || 0) <= limit;
+        const reorderBtns = reorderMode ? `
+          <div style="display:flex;gap:4px;">
+            <button type="button" class="btn btn-soft btn-sm" onclick="moveBookOrder(${i}, -1)">⬆️</button>
+            <button type="button" class="btn btn-soft btn-sm" onclick="moveBookOrder(${i}, 1)">⬇️</button>
+          </div>` : '';
+        return `
+          <div class="book-card">
+            <div class="book-title-line"><span style="color:#B91C1C;font-weight:900;margin-right:5px;">${i + 1}.</span>${b.name}</div>
+            <div class="book-pub-meta">
+              ${b.pubYear ? `<span>📅 ముద్రణ: ${b.pubYear}</span>` : ''}
+              ${b.pages ? `<span>📄 పేజీలు: ${b.pages}</span>` : ''}
+            </div>
+            <div class="book-meta-row">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <span class="badge-price">₹${b.price || 0}</span>
+                <span class="badge-stock ${isLow ? 'low' : ''}">నిల్వ: ${b.stock || 0}</span>
+              </div>
+              <div style="display:flex;gap:5px;align-items:center;">
+                ${reorderBtns}
+                <button type="button" class="btn btn-outline btn-sm" onclick="openQuickNum('${b.id}','price')">₹ ధర</button>
+                <button type="button" class="btn btn-success btn-sm" onclick="openQuickNum('${b.id}','stock')">+ స్టాక్</button>
+                <button type="button" class="btn btn-soft btn-sm" onclick="openBookModal('${b.id}')">✏️</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function openBookModal(id = '') {
+      document.getElementById('edit-book-id').value = id;
+      const b = id ? appData.books.find(x => x.id === id) : null;
+      document.getElementById('book-modal-title').textContent = b ? 'గ్రంథం వివరాలు మార్చండి' : 'కొత్త గ్రంథం జత చేయండి';
+      document.getElementById('bk-name').value = b ? b.name : '';
+      document.getElementById('bk-price').value = b ? b.price : '';
+      document.getElementById('bk-stock').value = b ? b.stock : '';
+      document.getElementById('bk-year').value = b ? (b.pubYear || '') : '';
+      document.getElementById('bk-pages').value = b ? (b.pages || '') : '';
+      openModal('modal-book');
+    }
+
+    function saveBook() {
+      const id = document.getElementById('edit-book-id').value;
+      const name = (document.getElementById('bk-name').value || '').trim();
+      const price = Number(document.getElementById('bk-price').value) || 0;
+      const stock = Number(document.getElementById('bk-stock').value) || 0;
+      const pubYear = (document.getElementById('bk-year').value || '').trim();
+      const pages = (document.getElementById('bk-pages').value || '').trim();
+      if (!name) return showAlert('గ్రంథం పేరు రాయండి!', 'error');
+
+      if (id) {
+        const b = appData.books.find(x => x.id === id);
+        if (b) Object.assign(b, { name, price, stock, pubYear, pages });
+      } else {
+        appData.books.push({ id: 'bk_' + Date.now(), name, price, stock, pubYear, pages });
+      }
+      saveLocalData(true);
+      refreshAllUI();
+      closeModal('modal-book');
+      showAlert('గ్రంథం సేవ్ అయింది!');
+    }
+
+    function openQuickNum(id, field) {
+      const b = appData.books.find(x => x.id === id);
+      if (!b) return;
+      qnTarget = { id, field };
+      document.getElementById('qn-title').textContent = field === 'price' ? '₹ కొత్త ధర వేయండి' : '+ అదనపు స్టాక్ కలపండి';
+      document.getElementById('qn-book-name').textContent = b.name;
+      document.getElementById('qn-input').value = field === 'price' ? (b.price || '') : '';
+      openModal('modal-quick-num');
+    }
+
+    function saveQuickNum() {
+      const b = appData.books.find(x => x.id === qnTarget.id);
+      const val = Number(document.getElementById('qn-input').value) || 0;
+      if (!b) return;
+      if (qnTarget.field === 'price') b.price = val;
+      else b.stock = (Number(b.stock) || 0) + val;
+      saveLocalData(true);
+      refreshAllUI();
+      closeModal('modal-quick-num');
+      showAlert('అప్‌డేట్ అయింది!');
+    }
+
+    function openLowStockModal() {
+      const limit = Number(appData.header.lowLimit) || 5;
+      const lows = (appData.books || []).filter(b => (Number(b.stock) || 0) <= limit);
+      const box = document.getElementById('low-stock-list');
+      if (box) {
+        box.innerHTML = lows.length ? lows.map((b, i) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:9px;border-bottom:1px solid #E2E8F0;">
+            <span style="font-size:13.5px;font-weight:800;">${i + 1}. ${b.name}</span>
+            <span class="badge-stock low">నిల్వ: ${b.stock || 0}</span>
+          </div>`).join('') : '<div style="text-align:center;padding:16px;color:#059669;font-weight:800;">అన్ని గ్రంథాల స్టాక్ సరిపడా ఉంది!</div>';
+      }
+      openModal('modal-low-stock');
+    }
+  function smartAutoFillVillage(val) {
+    const q = (val || '').trim().toLowerCase();
+    if (!q) return;
+    const match = (appData.pracharam || []).slice().reverse().find(p => (p.village || '').trim().toLowerCase() === q);
+    if (match) {
+      if (!document.getElementById('pr-panchayat').value) document.getElementById('pr-panchayat').value = match.panchayat || '';
+      if (!document.getElementById('pr-mandal').value) document.getElementById('pr-mandal').value = match.mandal || '';
+      if (!document.getElementById('pr-district').value) document.getElementById('pr-district').value = match.district || '';
+      if (!document.getElementById('pr-elder').value) document.getElementById('pr-elder').value = match.elder || '';
+      if (!document.getElementById('pr-phone').value) document.getElementById('pr-phone').value = match.phone || '';
+    }
+  }
+
+  function expandPrVillageFields() {
+    const page = document.getElementById('page-pracharam');
+    const chip = document.getElementById('pr-show-fields-chip');
+    if (page) {
+      page.dataset.manualExpanded = '1';
+      page.classList.remove('books-active');
+    }
+    if (chip) chip.style.display = 'none';
+  }
+
+  function openSelectBooksModal() {
+    document.getElementById('sel-book-search').value = '';
+    document.getElementById('quick-add-box').style.display = 'none';
+    activeRateBookId = null;
+    renderSelectBooksList();
+    openModal('modal-select-books');
+  }
+
+  function toggleQuickAddBox() {
+    const box = document.getElementById('quick-add-box');
+    if (box) box.style.display = box.style.display === 'none' ? 'block' : 'none';
+  }
+
+  function quickAddNewBookToPracharam() {
+    const name = (document.getElementById('qa-name').value || '').trim();
+    const price = Number(document.getElementById('qa-price').value) || 0;
+    const qty = Math.max(1, Number(document.getElementById('qa-qty').value) || 1);
+    if (!name) return showAlert('కొత్త గ్రంథం పేరు రాయండి!', 'error');
+
+    const newBk = { id: 'bk_' + Date.now(), name, price, stock: qty, pubYear: '', pages: '' };
+    appData.books.push(newBk);
+    selectedPrBooks[newBk.id] = qty;
+    saveLocalData(true);
+    refreshAllUI();
+
+    document.getElementById('qa-name').value = '';
+    document.getElementById('qa-price').value = '';
+    document.getElementById('qa-qty').value = '1';
+    document.getElementById('quick-add-box').style.display = 'none';
+    renderSelectBooksList();
+    updatePrSelectedSummary();
+    showAlert('కొత్త గ్రంథం జత అయింది!');
+  }
+
+  function syncSmartRateBoxes() {
+    document.querySelectorAll('#select-books-list .sel-book-item').forEach(row => {
+      const bid = row.getAttribute('data-bid');
+      const qty = Number(selectedPrBooks[bid]) || 0;
+      const hasTypedRate = (window.ivTempPrices[bid] !== undefined && String(window.ivTempPrices[bid]).trim() !== '');
+      const rateWrap = row.querySelector('.iv-inline-rate');
+      if (rateWrap) {
+        const shouldShow = (qty > 0) && (hasTypedRate || bid === activeRateBookId);
+        rateWrap.style.display = shouldShow ? 'flex' : 'none';
+      }
+    });
+  }
+
+  function renderSelectBooksList() {
+    const rawQ = (document.getElementById('sel-book-search')?.value || '').trim().toLowerCase();
+    let list = (appData.books || []).map((b, i) => ({ book: b, num: i + 1 }));
+    if (rawQ) {
+      const starts = list.filter(x => (x.book.name || '').trim().toLowerCase().startsWith(rawQ));
+      const contains = list.filter(x => !(x.book.name || '').trim().toLowerCase().startsWith(rawQ) && (x.book.name || '').toLowerCase().includes(rawQ));
+      list = [...starts, ...contains];
+    }
+
+    const box = document.getElementById('select-books-list');
+    if (!box) return;
+    if (!list.length) {
+      box.innerHTML = `<div style="text-align:center;color:#64748B;padding:24px;font-weight:700;">గ్రంథాలు దొరకలేదు.</div>`;
+      return;
+    }
+
+    box.innerHTML = list.map(({ book: b, num }) => {
+      const totalStock = Number(b.stock) || 0;
+      const qty = Number(selectedPrBooks[b.id]) || 0;
+      const remStock = Math.max(0, totalStock - qty);
+      const curTemp = window.ivTempPrices[b.id] !== undefined ? window.ivTempPrices[b.id] : '';
+
+      return `
+        <div class="sel-book-item" data-bid="${b.id}" onclick="handleSelectRowTap(event, '${b.id}')">
+          <div class="iv-book-col">
+            <div class="iv-title-wrap"><span class="iv-title-num">${num}.</span>${b.name}</div>
+            <div class="iv-meta-wrap">
+              <span>₹${b.price || 0} • నిల్వ: <b class="rem-stk-val" style="font-size:14px;color:#047857;">${remStock}</b></span>
+              <div class="iv-inline-rate" style="display:none;">
+                <span>• కొత్త ₹ :</span>
+                <input type="number" inputmode="numeric" value="${curTemp}" placeholder="---"
+                  onclick="event.stopPropagation()"
+                  oninput="handleTempRateInput(this, '${b.id}')">
+              </div>
+            </div>
+          </div>
+          <div class="qty-controls">
+            <button type="button" class="qty-btn" onclick="changeSelQty('${b.id}', -1)">-</button>
+            <span class="qty-val ${qty > 0 ? 'qty-active' : ''}">${qty}</span>
+            <button type="button" class="qty-btn plus" onclick="changeSelQty('${b.id}', 1)" style="opacity:${remStock === 0 ? '0.4' : '1'};">+</button>
+          </div>
+        </div>`;
+    }).join('');
+    syncSmartRateBoxes();
+  }
+
+  function handleSelectRowTap(e, bid) {
+    if (e.target && (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT')) return;
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
+    const qty = Number(selectedPrBooks[bid]) || 0;
+    if (qty > 0) {
+      activeRateBookId = (activeRateBookId === bid) ? null : bid;
+      syncSmartRateBoxes();
+    }
+  }
+
+  function handleTempRateInput(inp, bid) {
+    inp.value = inp.value.replace(/[^0-9]/g, '').slice(0, 4);
+    if (inp.value !== '') window.ivTempPrices[bid] = Number(inp.value);
+    else delete window.ivTempPrices[bid];
+    updatePrSelectedSummary();
+  }
+
+  function changeSelQty(id, delta) {
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
+    const b = appData.books.find(x => x.id === id);
+    if (!b) return;
+    const maxStock = Number(b.stock) || 0;
+    const cur = Number(selectedPrBooks[id]) || 0;
+
+    if (delta > 0 && cur >= maxStock) return showAlert(`నిల్వలో కేవలం ${maxStock} గ్రంథాలు మాత్రమే ఉన్నాయి!`, 'error');
+
+    const next = Math.max(0, cur + delta);
+    const remStock = Math.max(0, maxStock - next);
+
+    if (next === 0) {
+      delete selectedPrBooks[id];
+      delete window.ivTempPrices[id];
+      if (activeRateBookId === id) activeRateBookId = null;
+    } else {
+      selectedPrBooks[id] = next;
+      activeRateBookId = id;
+    }
+
+    const row = document.querySelector(`#select-books-list .sel-book-item[data-bid="${id}"]`);
+    if (row) {
+      const qEl = row.querySelector('.qty-val');
+      qEl.textContent = next;
+      qEl.className = 'qty-val' + (next > 0 ? ' qty-active' : '');
+      row.querySelector('.rem-stk-val').textContent = remStock;
+      row.querySelector('.qty-btn.plus').style.opacity = remStock === 0 ? '0.4' : '1';
+      if (next === 0) {
+        const rInp = row.querySelector('.iv-inline-rate input');
+        if (rInp) rInp.value = '';
+      }
+    }
+    syncSmartRateBoxes();
+    updatePrSelectedSummary();
+  }
+    function removeSelectedPrBook(id) {
+      delete selectedPrBooks[id];
+      delete window.ivTempPrices[id];
+      updatePrSelectedSummary();
+    }
+
+    function updatePrSelectedSummary() {
+      let count = 0, total = 0, rows = [];
+      Object.keys(selectedPrBooks || {}).forEach(id => {
+        const qty = Number(selectedPrBooks[id]) || 0;
+        const b = appData.books.find(x => x.id === id);
+        if (b && qty > 0) {
+          const effPrice = (window.ivTempPrices[id] !== undefined) ? Number(window.ivTempPrices[id]) : (Number(b.price) || 0);
+          const amt = qty * effPrice;
+          count += qty;
+          total += amt;
+          const rateTag = (window.ivTempPrices[id] !== undefined && Number(window.ivTempPrices[id]) !== Number(b.price))
+            ? ` <span style="color:#D97706;font-size:11px;">(కొత్త రేటు)</span>` : '';
+
+          rows.push(`
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;gap:8px;border-bottom:1px dashed #E2E8F0;">
+              <div style="flex:1;">
+                <div style="font-size:13.5px;font-weight:800;color:#1E293B;">${rows.length + 1}. ${b.name}${rateTag}</div>
+                <div style="font-size:12.5px;font-weight:800;margin-top:2px;padding-left:14px;">
+                  <span style="color:#15803D;">₹${effPrice}</span> <span style="color:#0F172A;">×</span> <span style="color:#1D4ED8;">${qty}</span>
+                </div>
+              </div>
+              <span style="font-size:14.5px;font-weight:900;color:#15803D;white-space:nowrap;">₹${amt}</span>
+              <button type="button" onclick="removeSelectedPrBook('${id}')" style="background:#FEE2E2;color:#DC2626;border:1.5px solid #EF4444;border-radius:6px;width:24px;height:24px;font-size:13px;font-weight:900;cursor:pointer;">✖</button>
+            </div>`);
+        }
+      });
+
+      document.getElementById('pr-selected-count').textContent = count;
+      document.getElementById('pr-selected-total').textContent = total;
+      document.getElementById('pr-selected-summary').innerHTML = rows.join('');
+      document.getElementById('pr-cart-wrapper').style.display = count > 0 ? 'block' : 'none';
+
+      const page = document.getElementById('page-pracharam');
+      const chip = document.getElementById('pr-show-fields-chip');
+      const vName = (document.getElementById('pr-village')?.value || '').trim();
+      if (page) {
+        if (count > 0 && !page.dataset.manualExpanded) {
+          page.classList.add('books-active');
+          if (chip) {
+            chip.style.display = 'block';
+            chip.innerHTML = `📍 ${vName ? vName + ' — ' : ''}గ్రామం & పెద్ద వివరాలు మార్చండి ▾`;
+          }
+        } else if (count === 0) {
+          delete page.dataset.manualExpanded;
+          page.classList.remove('books-active');
+          if (chip) chip.style.display = 'none';
+        }
+      }
+    }
+
+    function savePracharam() {
+      const date = document.getElementById('pr-date').value || getTodayISO();
+      const village = (document.getElementById('pr-village').value || '').trim();
+      const panchayat = (document.getElementById('pr-panchayat').value || '').trim();
+      const mandal = (document.getElementById('pr-mandal').value || '').trim();
+      const district = (document.getElementById('pr-district').value || '').trim();
+      const elder = (document.getElementById('pr-elder').value || '').trim();
+      const phone = (document.getElementById('pr-phone').value || '').trim();
+
+      if (!village) return showAlert('గ్రామం పేరు తప్పనిసరిగా రాయండి!', 'error');
+
+      const items = [];
+      let totalBooks = 0, totalAmount = 0;
+
+      Object.keys(selectedPrBooks || {}).forEach(id => {
+        const qty = Number(selectedPrBooks[id]) || 0;
+        const b = appData.books.find(x => x.id === id);
+        if (b && qty > 0) {
+          const effPrice = (window.ivTempPrices[id] !== undefined) ? Number(window.ivTempPrices[id]) : (Number(b.price) || 0);
+          const amt = qty * effPrice;
+          items.push({ bookId: b.id, name: b.name, qty, price: effPrice, amount: amt });
+          totalBooks += qty;
+          totalAmount += amt;
+          b.stock = Math.max(0, (Number(b.stock) || 0) - qty);
+        }
+      });
+
+      appData.pracharam.push({
+        id: 'pr_' + Date.now(), date, village, panchayat, mandal, district, elder, phone, items, totalBooks, totalAmount
+      });
+
+      selectedPrBooks = {};
+      window.ivTempPrices = {};
+      activeRateBookId = null;
+
+      ['pr-village', 'pr-panchayat', 'pr-mandal', 'pr-district', 'pr-elder', 'pr-phone'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+
+      updatePrSelectedSummary();
+      saveLocalData(true);
+      refreshAllUI();
+      showAlert('గ్రామ ప్రచార వివరాలు సేవ్ అయ్యాయి!');
+    }
+    function renderTodayPracharamEntries() {
+      const box = document.getElementById('today-pracharam-entries-list');
+      if (!box) return;
+      const targetDate = document.getElementById('pr-date')?.value || getTodayISO();
+      const list = (appData.pracharam || []).filter(p => p.date === targetDate);
+
+      if (!list.length) {
+        box.innerHTML = `<div style="text-align:center;color:#64748B;font-size:12.5px;font-weight:700;padding:10px;">ఈ తేదీన ఇంకా నమోదులు లేవు.</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map((p, i) => `
+        <div style="background:#fff;border:1px solid #CBD5E1;border-radius:10px;padding:9px 10px;margin-bottom:7px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:14px;font-weight:900;color:#1E1B4B;">${i + 1}. ${p.village} ${p.mandal ? '(' + p.mandal + ')' : ''}</div>
+            <div style="font-size:12px;font-weight:800;color:#059669;margin-top:2px;">📚 ${p.totalBooks || 0} గ్రంథాలు • ₹${p.totalAmount || 0}</div>
+          </div>
+          <div style="display:flex;gap:5px;flex-shrink:0;">
+            <button type="button" class="btn btn-gold btn-sm" onclick="editPracharamEntry('${p.id}')">✏️ మార్చు</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deletePracharamEntry('${p.id}')">🗑️</button>
+          </div>
+        </div>`).join('');
+    }
+
+    function editPracharamEntry(id) {
+      const idx = appData.pracharam.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const p = appData.pracharam[idx];
+      (p.items || []).forEach(it => {
+        const b = appData.books.find(x => x.id === it.bookId || x.name === it.name);
+        if (b) {
+          b.stock = (Number(b.stock) || 0) + (Number(it.qty) || 0);
+          selectedPrBooks[b.id] = Number(it.qty) || 0;
+          if (Number(it.price) !== Number(b.price)) window.ivTempPrices[b.id] = Number(it.price);
+        }
+      });
+      document.getElementById('pr-date').value = p.date || getTodayISO();
+      document.getElementById('pr-village').value = p.village || '';
+      document.getElementById('pr-panchayat').value = p.panchayat || '';
+      document.getElementById('pr-mandal').value = p.mandal || '';
+      document.getElementById('pr-district').value = p.district || '';
+      document.getElementById('pr-elder').value = p.elder || '';
+      document.getElementById('pr-phone').value = p.phone || '';
+      syncDateOverlays();
+
+      appData.pracharam.splice(idx, 1);
+      saveLocalData(false);
+      refreshAllUI();
+      expandPrVillageFields();
+      updatePrSelectedSummary();
+      window.scrollTo(0, 0);
+      showAlert('వివరాలు పైన లోడ్ అయ్యాయి — మార్చి సేవ్ చేయండి!');
+    }
+
+    function deletePracharamEntry(id) {
+      const idx = appData.pracharam.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const p = appData.pracharam[idx];
+      (p.items || []).forEach(it => {
+        const b = appData.books.find(x => x.id === it.bookId || x.name === it.name);
+        if (b) b.stock = Math.max(0, (Number(b.stock) || 0) + (Number(it.qty) || 0));
+      });
+      appData.pracharam.splice(idx, 1);
+      saveLocalData(true);
+      refreshAllUI();
+      showAlert('నమోదు తొలగించబడింది & స్టాక్ తిరిగి జత అయింది!');
+    }
+
+    function openEldersModal() {
+      document.getElementById('elder-search').value = '';
+      renderEldersList();
+      openModal('modal-elders');
+    }
+
+    function renderEldersList() {
+      const q = (document.getElementById('elder-search')?.value || '').trim().toLowerCase();
+      const map = {};
+      (appData.pracharam || []).forEach(p => {
+        if (p.phone || p.elder) {
+          const key = (p.village || '') + '_' + (p.phone || p.elder);
+          map[key] = p;
+        }
+      });
+      const list = Object.values(map).filter(p => !q || (p.village || '').toLowerCase().includes(q) || (p.elder || '').toLowerCase().includes(q));
+      const box = document.getElementById('elders-list');
+      if (!box) return;
+      box.innerHTML = list.length ? list.map(p => `
+        <div class="card" style="padding:10px;margin-bottom:8px;">
+          <div style="font-size:14.5px;font-weight:900;color:#1E1B4B;">📍 ${p.village} ${p.mandal ? '(' + p.mandal + ')' : ''}</div>
+          <div style="font-size:13px;font-weight:800;color:#334155;margin:3px 0 8px 0;">👤 ${p.elder || 'పెద్ద పేరు లేదు'} • 📞 ${p.phone || 'నంబర్ లేదు'}</div>
+          ${p.phone ? `<div class="form-row-2">
+            <a href="tel:${p.phone}" class="btn btn-primary btn-sm" style="text-decoration:none;">📞 కాల్ చేయండి</a>
+            <a href="https://wa.me/91${p.phone.replace(/\D/g,'').slice(-10)}" target="_blank" class="btn btn-success btn-sm" style="text-decoration:none;">💬 వాట్సాప్</a>
+          </div>` : ''}
+        </div>`).join('') : '<div style="text-align:center;color:#64748B;padding:16px;font-weight:700;">వివరాలు లేవు.</div>';
+    }
+
+    function openVillagesModal() {
+      document.getElementById('village-search').value = '';
+      renderVillagesList();
+      openModal('modal-villages');
+    }
+
+    function renderVillagesList() {
+      const q = (document.getElementById('village-search')?.value || '').trim().toLowerCase();
+      const map = {};
+      (appData.pracharam || []).forEach(p => {
+        const v = (p.village || '').trim();
+        if (!v) return;
+        if (!map[v] || p.date > map[v].date) map[v] = p;
+      });
+      const today = new Date(getTodayISO());
+      const list = Object.values(map).filter(p => !q || (p.village || '').toLowerCase().includes(q) || (p.mandal || '').toLowerCase().includes(q));
+      const box = document.getElementById('villages-list');
+      if (!box) return;
+      box.innerHTML = list.length ? list.map(p => {
+        const days = Math.max(0, Math.floor((today - new Date(p.date)) / 86400000));
+        let cls = 'v-green', dot = '🟢';
+        if (days > 180) { cls = 'v-red'; dot = '🔴'; }
+        else if (days > 90) { cls = 'v-orange'; dot = '🟠'; }
+        else if (days > 60) { cls = 'v-yellow'; dot = '🟡'; }
+        else if (days > 30) { cls = 'v-blue'; dot = '🔵'; }
+        return `
+          <div class="village-row ${cls}">
+            <div style="display:flex;justify-content:space-between;font-weight:900;font-size:14px;">
+              <span>${dot} ${p.village}</span>
+              <span>${days} రోజుల క్రితం</span>
+            </div>
+            <div style="font-size:12px;font-weight:700;color:#475569;margin-top:3px;">మండలం: ${p.mandal || '-'} • చివరి తేదీ: ${formatIndDate(p.date)}</div>
+          </div>`;
+      }).join('') : '<div style="text-align:center;color:#64748B;padding:16px;font-weight:700;">గ్రామాల వివరాలు లేవు.</div>';
+    }
+    function showReportText(text) {
+      document.getElementById('report-text-area').value = text;
+      openModal('modal-report-preview');
+    }
+
+    function shareReportWhatsApp() {
+      const txt = document.getElementById('report-text-area').value;
+      window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+    }
+
+    function copyReportText() {
+      const ta = document.getElementById('report-text-area');
+      ta.select();
+      navigator.clipboard.writeText(ta.value);
+      showAlert('నివేదిక కాపీ అయింది!');
+    }
+
+    function openDailyReportPicker() {
+      document.getElementById('daily-rep-date').value = document.getElementById('pr-date')?.value || getTodayISO();
+      syncDateOverlays();
+      openModal('modal-daily-picker');
+    }
+
+    function buildRangeReportText(fromD, toD, titleTag) {
+      const list = (appData.pracharam || []).filter(p => p.date >= fromD && p.date <= toD);
+      if (!list.length) return null;
+      const h = appData.header || {};
+      let totBooks = 0, totAmt = 0;
+      const lines = [
+        `🙏 *శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద యోగేశ్వరుల వారి దివ్య ఆశీస్సులతో...*`,
+        `*${h.top || 'త్రైతశకము-48'}*`,
+        `*${h.samithi || 'ప్రబోధ సేవా సమితి'}*`,
+        `*${h.title || 'ఇందూ జ్ఞాన వేదిక'} - ${h.sub || 'బొబ్బిలి శాఖ'}*`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `📊 *${titleTag}*`,
+        `📅 తేదీ: *${fromD === toD ? formatIndDate(fromD) : formatIndDate(fromD) + ' నుండి ' + formatIndDate(toD)}*`,
+        `━━━━━━━━━━━━━━━━━━━━`
+      ];
+
+      list.forEach((p, idx) => {
+        totBooks += Number(p.totalBooks) || 0;
+        totAmt += Number(p.totalAmount) || 0;
+        lines.push(`\n*${idx + 1}. గ్రామం: ${p.village}*${p.mandal ? ' (' + p.mandal + ' మం.)' : ''}`);
+        if (p.elder) lines.push(`   👤 పెద్ద: ${p.elder}${p.phone ? ' (' + p.phone + ')' : ''}`);
+        (p.items || []).forEach(it => {
+          lines.push(`   • ${it.name} : ${it.qty} × ₹${it.price} = ₹${it.amount}`);
+        });
+        lines.push(`   👉 మొత్తం: *${p.totalBooks} గ్రంథాలు | ₹${p.totalAmount}*`);
+      });
+
+      lines.push(`\n━━━━━━━━━━━━━━━━━━━━`);
+      lines.push(`🏘️ మొత్తం గ్రామాలు: *${list.length}*`);
+      lines.push(`📚 మొత్తం గ్రంథాలు: *${totBooks}*`);
+      lines.push(`💰 మొత్తం విలువ: *₹${totAmt}*`);
+      lines.push(`━━━━━━━━━━━━━━━━━━━━`);
+      return lines.join('\n');
+    }
+
+    function generateDailyReport() {
+      const d = document.getElementById('daily-rep-date').value || getTodayISO();
+      const txt = buildRangeReportText(d, d, 'రోజువారీ ప్రచార సమాచారము');
+      if (!txt) return showAlert('ఆ తేదీన ప్రచార వివరాలు లేవు!', 'error');
+      closeModal('modal-daily-picker');
+      showReportText(txt);
+    }
+
+    function generateFromToReport() {
+      const f = document.getElementById('rep-from').value || getTodayISO();
+      const t = document.getElementById('rep-to').value || getTodayISO();
+      const txt = buildRangeReportText(f, t, 'ప్రచార సమగ్ర నివేదిక');
+      if (!txt) return showAlert('ఆ తేదీల మధ్య ప్రచార వివరాలు లేవు!', 'error');
+      closeModal('modal-from-to');
+      showReportText(txt);
+    }
+
+    function openDharmaReportModal() {
+      document.getElementById('dh-from').value = getTodayISO();
+      document.getElementById('dh-to').value = getTodayISO();
+      syncDateOverlays();
+      openModal('modal-dharma-report');
+    }
+
+    function generateDharmaReport() {
+      const f = document.getElementById('dh-from').value || getTodayISO();
+      const t = document.getElementById('dh-to').value || getTodayISO();
+      const place = (document.getElementById('dh-place').value || '').trim();
+      const list = (appData.pracharam || []).filter(p => p.date >= f && p.date <= t);
+      if (!list.length) return showAlert('ఆ తేదీలలో ప్రచార వివరాలు లేవు!', 'error');
+
+      const h = appData.header || {};
+      let gitaCount = 0, otherBooks = 0, totAmt = 0;
+      const villages = [...new Set(list.map(p => p.village).filter(Boolean))];
+
+      list.forEach(p => {
+        totAmt += Number(p.totalAmount) || 0;
+        (p.items || []).forEach(it => {
+          if ((it.name || '').includes('భగవద్గీత')) gitaCount += Number(it.qty) || 0;
+          else otherBooks += Number(it.qty) || 0;
+        });
+      });
+
+      const txt = [
+        `🌹 *ఇందూ జ్ఞాన ధర్మ ప్రచారం* 🌹`,
+        `*${h.top || 'త్రైతశకము-48'}* | *${h.samithi || 'ప్రబోధ సేవా సమితి'}*`,
+        `*${h.title || 'ఇందూ జ్ఞాన వేదిక'} - ${h.sub || 'బొబ్బిలి శాఖ'}*`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `📅 తేదీ: *${f === t ? formatIndDate(f) : formatIndDate(f) + ' నుండి ' + formatIndDate(t)}*`,
+        place ? `📍 ప్రాంతం: *${place}*` : `🏘️ గ్రామాలు (${villages.length}): *${villages.join(', ')}*`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `📖 త్రైత సిద్ధాంత భగవద్గీతలు: *${gitaCount}*`,
+        `📚 ఇతర ఆధ్యాత్మిక గ్రంథాలు: *${otherBooks}*`,
+        `📦 మొత్తం పంపిణీ గ్రంథాలు: *${gitaCount + otherBooks}*`,
+        `💰 మొత్తం విలువ: *₹${totAmt}*`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `🙏 *జై శ్రీమన్నారాయణ • త్రైత సిద్ధాంతమే సత్యం*`
+      ].join('\n');
+
+      closeModal('modal-dharma-report');
+      showReportText(txt);
+    }
+    function openTopSellingModal() {
+      const counts = {};
+      let grand = 0;
+      (appData.pracharam || []).forEach(p => {
+        (p.items || []).forEach(it => {
+          counts[it.name] = (counts[it.name] || 0) + (Number(it.qty) || 0);
+          grand += Number(it.qty) || 0;
+        });
+      });
+      const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      const box = document.getElementById('top-selling-list');
+      if (box) {
+        box.innerHTML = sorted.length ? sorted.map(([name, qty], i) => {
+          const pct = grand ? ((qty / grand) * 100).toFixed(1) : 0;
+          return `
+            <div style="padding:8px 10px;border-bottom:1px solid #E2E8F0;">
+              <div style="display:flex;justify-content:space-between;font-size:13.5px;font-weight:800;">
+                <span>${i + 1}. ${name}</span>
+                <span style="color:#059669;">${qty} (${pct}%)</span>
+              </div>
+              <div style="height:6px;background:#E2E8F0;border-radius:4px;margin-top:4px;overflow:hidden;">
+                <div style="width:${pct}%;height:100%;background:#1E1B4B;"></div>
+              </div>
+            </div>`;
+        }).join('') : '<div style="text-align:center;color:#64748B;padding:16px;font-weight:700;">ఇంకా పంపిణీ డేటా లేదు.</div>';
+      }
+      openModal('modal-top-selling');
+    }
+
+    function openPanchangamModal() {
+      document.getElementById('pan-date').value = getTodayISO();
+      syncDateOverlays();
+      openModal('modal-panchangam');
+    }
+
+    function updatePanchangamFields() { syncDateOverlays(); }
+
+    function sharePanchangamText() {
+      const h = appData.header || {};
+      const d = formatIndDate(document.getElementById('pan-date').value || getTodayISO());
+      const txt = [
+        `📜 *నేటి పంచాంగం & ధర్మ సందేశం* 📜`,
+        `*${h.top || 'త్రైతశకము-48'}* | *${h.title || 'ఇందూ జ్ఞాన వేదిక'}*`,
+        `📅 తేదీ: *${d}*`,
+        `🌟 సంవత్సరం: *${document.getElementById('pan-year').value}*`,
+        `☀️ ఆయనం/ఋతువు: *${document.getElementById('pan-rutuvu').value}*`,
+        `🌙 మాసం/పక్షం: *${document.getElementById('pan-masam').value}*`,
+        `✨ తిథి/నక్షత్రం: *${document.getElementById('pan-tithi').value || '-'}*`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `🪔 *"${document.getElementById('pan-msg').value}"*`,
+        `— *${h.samithi || 'ప్రబోధ సేవా సమితి'} (${h.sub || 'బొబ్బిలి శాఖ'})*`
+      ].join('\n');
+      closeModal('modal-panchangam');
+      showReportText(txt);
+    }
+
+    function downloadPanchangamHDCard() {
+      const c = document.createElement('canvas');
+      c.width = 1080; c.height = 1350;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, 1350);
+      g.addColorStop(0, '#130D66'); g.addColorStop(1, '#1E168A');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1350);
+
+      ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 18;
+      ctx.strokeRect(36, 36, 1008, 1278);
+
+      const h = appData.header || {};
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#FDE68A'; ctx.font = 'bold 30px sans-serif';
+      ctx.fillText('శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద యోగేశ్వరుల వారి దివ్య ఆశీస్సులతో...', 540, 115);
+
+      ctx.fillStyle = '#7DD3FC'; ctx.font = 'bold 34px sans-serif';
+      ctx.fillText(h.top || 'త్రైతశకము-48', 540, 180);
+
+      ctx.fillStyle = '#86EFAC'; ctx.font = 'bold 44px sans-serif';
+      ctx.fillText(h.samithi || 'ప్రబోధ సేవా సమితి', 540, 245);
+
+      ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 64px sans-serif';
+      ctx.fillText(h.title || 'ఇందూ జ్ఞాన వేదిక', 540, 330);
+
+      ctx.fillStyle = '#FBBF24'; ctx.font = 'bold 38px sans-serif';
+      ctx.fillText(h.sub || 'బొబ్బిలి శాఖ', 540, 395);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.1)';
+      ctx.fillRect(90, 450, 900, 560);
+
+      const d = formatIndDate(document.getElementById('pan-date').value || getTodayISO());
+      ctx.fillStyle = '#FDE047'; ctx.font = 'bold 44px sans-serif';
+      ctx.fillText(`📅 తేదీ: ${d}`, 540, 530);
+
+      ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 38px sans-serif';
+      ctx.fillText(document.getElementById('pan-year').value || '', 540, 620);
+      ctx.fillText(document.getElementById('pan-rutuvu').value || '', 540, 700);
+      ctx.fillText(document.getElementById('pan-masam').value || '', 540, 780);
+      ctx.fillStyle = '#86EFAC';
+      ctx.fillText(document.getElementById('pan-tithi').value || '', 540, 860);
+
+      ctx.fillStyle = '#FBBF24'; ctx.font = 'bold 36px sans-serif';
+      ctx.fillText(`🪔 ${document.getElementById('pan-msg').value || ''}`, 540, 1120);
+
+      const a = document.createElement('a');
+      a.download = `Panchangam_${d}.png`;
+      a.href = c.toDataURL('image/png');
+      a.click();
+      showAlert('HD పంచాంగం కార్డు డౌన్‌లోడ్ అయింది!');
+    }
+    const LOCK_UID_KEY = 'iv_locked_remember_num_v1';
+
+    function renderSettingsUI() {
+      const yInp = document.getElementById('ivY');
+      const lInp = document.getElementById('ivL');
+      const uInp = document.getElementById('set-user-id');
+      if (yInp) yInp.value = String(appData.header.top || '48').replace(/[^0-9]/g, '') || '48';
+      if (lInp) lInp.value = Number(appData.header.lowLimit) || 5;
+
+      const lockedNum = localStorage.getItem(LOCK_UID_KEY) || localStorage.getItem(USER_ID_KEY) || '';
+      if (uInp) uInp.value = lockedNum;
+
+      const note = document.getElementById('iv-lock-note');
+      const mBtn = document.getElementById('ivMasterBtn');
+      if (localStorage.getItem(LOCK_UID_KEY)) {
+        if (note) {
+          note.style.background = '#ECFDF5';
+          note.style.color = '#065F46';
+          note.style.border = '1.5px solid #10B981';
+          note.textContent = '🔒 మీ గుర్తుండే నంబర్ శాశ్వతంగా లాక్ చేయబడింది (మార్చడానికి వీలుపడదు)';
+        }
+        if (mBtn) mBtn.style.display = 'none';
+        const dArea = document.getElementById('ivDataArea');
+        if (dArea) dArea.classList.remove('locked');
+      } else {
+        if (note) {
+          note.style.background = '#FFFBEB';
+          note.style.color = '#92400E';
+          note.style.border = '1.5px solid #F59E0B';
+          note.textContent = '🔓 ఒకసారి మీ గుర్తుండే నంబర్ వేసి సేవ్ చేస్తే అది శాశ్వతంగా లాక్ అవుతుంది';
+        }
+        if (mBtn) mBtn.style.display = 'inline-flex';
+      }
+
+      const sent = JSON.parse(localStorage.getItem('iv_last_sent') || 'null');
+      const recv = JSON.parse(localStorage.getItem('iv_last_recv') || 'null');
+      const sLine = document.getElementById('ivSentLine');
+      const rLine = document.getElementById('ivRecvLine');
+      if (sLine) sLine.textContent = sent ? `⬆️ చివరి సేవ్: ${sent.time} (${sent.totalStock} గ్రంథాలు) 👆` : '⬆️ చివరి సేవ్ (Cloud): వివరాలు చూడటానికి నొక్కండి 👆';
+      if (rLine) rLine.textContent = recv ? `⬇️ చివరి రీస్టోర్: ${recv.time} (${recv.totalStock} గ్రంథాలు) 👆` : '⬇️ చివరి రీస్టోర్ (Cloud): వివరాలు చూడటానికి నొక్కండి 👆';
+    }
+
+    function toggleTopSettingsLock() {
+      const area = document.getElementById('ivTopArea');
+      const btn = document.getElementById('ivTopToggle');
+      const yInp = document.getElementById('ivY');
+      const lInp = document.getElementById('ivL');
+      const isLocked = area.classList.contains('locked');
+
+      if (isLocked) {
+        area.classList.remove('locked');
+        yInp.disabled = false;
+        lInp.disabled = false;
+        btn.textContent = '💾 సేవ్';
+        btn.className = 'btn btn-success btn-sm';
+      } else {
+        appData.header.top = 'త్రైతశకము-' + (yInp.value || '48');
+        appData.header.lowLimit = Math.max(1, Number(lInp.value) || 5);
+        yInp.disabled = true;
+        lInp.disabled = true;
+        area.classList.add('locked');
+        btn.textContent = '🔓 మార్చు';
+        btn.className = 'btn btn-gold btn-sm';
+        saveLocalData(true);
+        refreshAllUI();
+        showAlert('సెట్టింగ్స్ సేవ్ అయ్యాయి!');
+      }
+    }
+
+    function toggleDataBackupLock() {
+      if (localStorage.getItem(LOCK_UID_KEY)) return;
+      const area = document.getElementById('ivDataArea');
+      const btn = document.getElementById('ivMasterBtn');
+      const uInp = document.getElementById('set-user-id');
+      const isLocked = area.classList.contains('locked');
+
+      if (isLocked) {
+        area.classList.remove('locked');
+        uInp.disabled = false;
+        uInp.focus();
+        btn.textContent = '🔒 లాక్ & సేవ్';
+        btn.className = 'btn btn-success btn-sm';
+      } else {
+        const val = (uInp.value || '').trim();
+        if (!val) return showAlert('మీకు గుర్తుండే నంబర్ తప్పనిసరిగా వేయండి!', 'error');
+        localStorage.setItem(USER_ID_KEY, val);
+        localStorage.setItem(LOCK_UID_KEY, val);
+        uInp.disabled = true;
+        renderSettingsUI();
+        showAlert('మీ నంబర్ శాశ్వతంగా లాక్ చేయబడింది!');
+      }
+    }
+
+    function getActiveUserId() {
+      return (localStorage.getItem(LOCK_UID_KEY) || localStorage.getItem(USER_ID_KEY) || document.getElementById('set-user-id')?.value || '').trim();
+    }
+
+    function setCloudBadge(text, ok = true) {
+      const b = document.getElementById('cloud-sync-badge');
+      if (!b) return;
+      b.textContent = text;
+      b.style.background = ok ? '#ECFDF5' : '#FEF2F2';
+      b.style.color = ok ? '#059669' : '#DC2626';
+    }
+
+    async function pushToCloud(silent = false) {
+      const uid = getActiveUserId();
+      if (!uid) {
+        if (!silent) showAlert('ముందుగా మీ గుర్తుండే నంబర్ (User ID) వేసి లాక్ చేయండి!', 'error');
+        return;
+      }
+      setCloudBadge('☁️ క్లౌడ్‌కు డేటా వెళుతోంది...', true);
+      try {
+        const payload = { action: 'save', userId: uid, data: appData };
+        await fetch(appData.gsUrl || GS_DEFAULT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const totalStock = (appData.books || []).reduce((s, b) => s + (Number(b.stock) || 0), 0);
+        localStorage.setItem('iv_last_sent', JSON.stringify({
+          time: new Date().toLocaleString('en-IN'),
+          totalStock,
+          books: appData.books
+        }));
+        setCloudBadge('☁️ డేటా భద్రపరచబడింది ✔', true);
+        renderSettingsUI();
+        if (!silent) showAlert('గూగుల్ షీట్‌కు డేటా విజయవంతంగా పంపబడింది!');
+      } catch (e) {
+        setCloudBadge('⚠️ ఆఫ్‌లైన్ (ఫోన్‌లో భద్రంగా ఉంది)', false);
+        if (!silent) showAlert('ఇంటర్నెట్ తనిఖీ చేసి మళ్ళీ ప్రయత్నించండి!', 'error');
+      }
+    }
+
+    async function pullFromCloud(silent = false) {
+      const uid = getActiveUserId();
+      if (!uid) {
+        if (!silent) showAlert('ముందుగా మీ గుర్తుండే నంబర్ (User ID) వేయండి!', 'error');
+        return;
+      }
+      setCloudBadge('☁️ క్లౌడ్ నుండి డేటా వస్తోంది...', true);
+      try {
+        const url = `${appData.gsUrl || GS_DEFAULT_URL}?action=load&userId=${encodeURIComponent(uid)}`;
+        const res = await fetch(url);
+        const json = await res.json();
+        const remote = json.data || json;
+        if (remote && (Array.isArray(remote.books) || Array.isArray(remote.pracharam))) {
+          if (Array.isArray(remote.books) && remote.books.length) appData.books = remote.books;
+          if (Array.isArray(remote.pracharam)) appData.pracharam = remote.pracharam;
+          if (remote.header) Object.assign(appData.header, remote.header);
+          saveLocalData(false);
+          refreshAllUI();
+          const totalStock = (appData.books || []).reduce((s, b) => s + (Number(b.stock) || 0), 0);
+          localStorage.setItem('iv_last_recv', JSON.stringify({
+            time: new Date().toLocaleString('en-IN'),
+            totalStock,
+            books: appData.books
+          }));
+          renderSettingsUI();
+          setCloudBadge('☁️ డేటా రీస్టోర్ పూర్తయింది ✔', true);
+          if (!silent) showAlert('గూగుల్ షీట్ నుండి మీ డేటా అంతా తిరిగి వచ్చింది!');
+        } else {
+          setCloudBadge('☁️ డేటా భద్రపరచబడింది ✔', true);
+          if (!silent) showAlert('ఈ నంబర్‌పై క్లౌడ్‌లో డేటా దొరకలేదు!', 'error');
+        }
+      } catch (e) {
+        setCloudBadge('⚠️ క్లౌడ్ కనెక్ట్ కాలేదు', false);
+        if (!silent) showAlert('రీస్టోర్ విఫలమైంది — ఇంటర్నెట్ తనిఖీ చేయండి!', 'error');
+      }
+    }
+
+    function showAuditBooksModal(type) {
+      const obj = JSON.parse(localStorage.getItem(type === 'sent' ? 'iv_last_sent' : 'iv_last_recv') || 'null');
+      document.getElementById('audit-modal-title').textContent = type === 'sent' ? '⬆️ చివరి సేవ్ గ్రంథాల వివరాలు' : '⬇️ చివరి రీస్టోర్ గ్రంథాల వివరాలు';
+      const box = document.getElementById('audit-books-list');
+      if (box) {
+        box.innerHTML = (obj && Array.isArray(obj.books)) ? obj.books.map((b, i) => `
+          <div style="display:flex;justify-content:space-between;padding:7px 8px;border-bottom:1px solid #E2E8F0;font-size:13px;font-weight:800;">
+            <span>${i + 1}. ${b.name}</span>
+            <span style="color:#059669;">₹${b.price || 0} | నిల్వ: ${b.stock || 0}</span>
+          </div>`).join('') : '<div style="text-align:center;color:#64748B;padding:16px;font-weight:700;">ఇంకా రికార్డు నమోదు కాలేదు.</div>';
+      }
+      openModal('modal-audit-books');
+    }
+
+    function exportPhoneBackup() {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `InduJnanaVedika_Backup_${getTodayISO()}.json`;
+      a.click();
+      showAlert('ఫోన్ బ్యాకప్ ఫైల్ డౌన్‌లోడ్ అయింది!');
+    }
+
+    function importPhoneBackup(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed && Array.isArray(parsed.books)) {
+            appData = Object.assign(appData, parsed);
+            saveLocalData(true);
+            refreshAllUI();
+            showAlert('బ్యాకప్ ఫైల్ నుండి రీస్టోర్ పూర్తయింది!');
+          } else {
+            showAlert('సరైన బ్యాకప్ ఫైల్ కాదు!', 'error');
+          }
+        } catch (err) {
+          showAlert('ఫైల్ చదవడంలో లోపం!', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    document.addEventListener('change', e => {
+      if (e.target && e.target.type === 'date') {
+        syncDateOverlays();
+        if (e.target.id === 'pr-date') renderTodayPracharamEntries();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      drawBrassLamps();
+      loadLocalData();
+      syncDateOverlays();
+      refreshAllUI();
+      renderSettingsUI();
+    });
+</script>
+</body>
+</html>
