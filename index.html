@@ -2938,3 +2938,98 @@ window.IV_BOOKS_PART1 = [
   document.addEventListener('click', () => setTimeout(formatElderBooksTable, 40));
 })();
 </script>
+<div class="modal-overlay" id="iv-members-popup">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">👥 ప్రచార సభ్యుల పేర్లు</div>
+      <button type="button" class="modal-close" onclick="document.getElementById('iv-members-popup').classList.remove('open')">×</button>
+    </div>
+    <div style="background:#FFFBEB;border:1.5px solid #F59E0B;border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:12.5px;font-weight:800;color:#78350F;text-align:center;">
+      📅 తేదీ: <b id="iv-mem-date-show"></b> — 1వ పేరు టైప్ చేయగానే తర్వాతి బాక్సులు దానంతట అవే తెరుచుకుంటాయి!
+    </div>
+    <div id="iv-mem-inputs-list" style="max-height:52vh;overflow-y:auto;padding-right:2px;"></div>
+    <button type="button" class="btn btn-success" style="margin-top:10px;" onclick="ivSaveMembersNow()">✅ సభ్యుల పేర్లు సేవ్ చేయండి</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  // 1. '👥 ప్రచార సభ్యుల పేర్లు' బటన్ ఖచ్చితంగా ప్రచారం ట్యాబ్ కింద జత చేయడం
+  function putMembersBtn() {
+    if (document.getElementById('iv-final-members-btn')) return;
+    const vBtn = document.querySelector('button[onclick*="openVillagesModal"]');
+    if (vBtn && vBtn.parentElement) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.id = 'iv-final-members-btn';
+      b.className = 'btn btn-gold';
+      b.style.marginTop = '10px';
+      b.innerHTML = '👥 ప్రచార సభ్యుల పేర్లు';
+      b.onclick = ivOpenMembersNow;
+      vBtn.parentElement.appendChild(b);
+    }
+  }
+
+  function addMemBox(idx, val) {
+    const list = document.getElementById('iv-mem-inputs-list');
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:8px;';
+    row.innerHTML = `<span style="min-width:26px;font-size:15px;font-weight:900;color:#B91C1C;text-align:right;">${idx}.</span><input type="text" class="form-control iv-m-inp" value="${(val || '').replace(/"/g, '&quot;')}" placeholder="సభ్యుని పేరు రాయండి...">`;
+    const inp = row.querySelector('input');
+    inp.oninput = function() {
+      const all = list.querySelectorAll('.iv-m-inp');
+      if (this === all[all.length - 1] && this.value.trim().length > 0) {
+        addMemBox(all.length + 1, '');
+      }
+    };
+    list.appendChild(row);
+  }
+
+  window.ivOpenMembersNow = function() {
+    const d = document.getElementById('pr-date')?.value || getTodayISO();
+    document.getElementById('iv-mem-date-show').textContent = formatIndDate(d);
+    appData.dailyMembers = appData.dailyMembers || {};
+    const saved = Array.isArray(appData.dailyMembers[d]) ? appData.dailyMembers[d] : [];
+    const list = document.getElementById('iv-mem-inputs-list');
+    list.innerHTML = '';
+    const total = Math.max(1, saved.length + 1);
+    for (let i = 0; i < total; i++) addMemBox(i + 1, saved[i] || '');
+    document.getElementById('iv-members-popup').classList.add('open');
+  };
+
+  window.ivSaveMembersNow = function() {
+    const d = document.getElementById('pr-date')?.value || getTodayISO();
+    const names = [];
+    document.querySelectorAll('#iv-mem-inputs-list .iv-m-inp').forEach(inp => {
+      if (inp.value.trim()) names.push(inp.value.trim());
+    });
+    appData.dailyMembers = appData.dailyMembers || {};
+    appData.dailyMembers[d] = names;
+    (appData.pracharam || []).forEach(p => { if (p.date === d) p.members = [...names]; });
+    saveLocalData(true);
+    refreshAllUI();
+    document.getElementById('iv-members-popup').classList.remove('open');
+    showAlert(`${names.length} మంది ప్రచార సభ్యుల పేర్లు సేవ్ అయ్యాయి!`);
+  };
+
+  // 2. గ్రామ పెద్దల లిస్టులో గ్రంథాల వరుస క్రమం నీట్‌గా ఒకే లైన్‌లో పక్కపక్కనే అమర్చడం
+  function cleanElderBooksRows() {
+    document.querySelectorAll('#elders-list div').forEach(el => {
+      if (el.dataset.rowDone || el.children.length > 4) return;
+      const t = (el.textContent || '').trim();
+      if (t.startsWith('•') && t.includes('—') && t.includes('₹')) {
+        const p = t.replace(/^•\s*/, '').split('—');
+        if (p.length === 2) {
+          el.dataset.rowDone = '1';
+          el.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px dashed #CBD5E1;font-size:12.5px;font-weight:800;color:#1E293B;';
+          el.innerHTML = `<span style="flex:1;min-width:0;line-height:1.35;">${p[0].trim()}</span><span style="white-space:nowrap;background:#ECFDF5;color:#059669;border:1px solid #A7F3D0;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:900;">${p[1].trim()}</span>`;
+        }
+      }
+    });
+  }
+
+  putMembersBtn();
+  setInterval(putMembersBtn, 700);
+  setInterval(cleanElderBooksRows, 400);
+})();
+</script>
