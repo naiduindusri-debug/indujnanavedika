@@ -13571,3 +13571,46 @@ window.IV_BOOKS_PART2 = [
   }, 150);
 })();
 </script>
+<!-- === DIRECT BOOKS LOADER (NO CLEAR DATA NEEDED) === -->
+<script>
+(function() {
+  function forceLoadBooksNow() {
+    try {
+      if (typeof appData === 'undefined') window.appData = {};
+      if (!Array.isArray(appData.books) || appData.books.length === 0) {
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem('indu_jnana_vedika_v2') || 'null'); } catch (e) {}
+        if (saved && Array.isArray(saved.books) && saved.books.length > 0) {
+          appData.books = saved.books;
+        } else {
+          let vault = null;
+          try { vault = JSON.parse(localStorage.getItem('iv_books_permanent_vault') || 'null'); } catch (e) {}
+          if (Array.isArray(vault) && vault.length > 0) {
+            appData.books = vault;
+          } else if (window.IV_BOOKS_PART1 && window.IV_BOOKS_PART2) {
+            appData.books = [...window.IV_BOOKS_PART1, ...window.IV_BOOKS_PART2].map((b, i) => ({
+              id: 'iv_bk_' + (i + 1), name: b.name, price: 0, stock: 0, pubYear: b.year, pages: b.pages
+            }));
+          }
+        }
+      }
+      if (Array.isArray(appData.books) && appData.books.length > 0) {
+        appData.books.forEach(b => {
+          if (b && b.name && b.name.includes('ఇప్పటికీ యుగాంతము కాదు')) {
+            b.name = b.name.replace('ఇప్పటికీ యుగాంతము కాదు', 'ఎప్పటికీ యుగాంతము కాదు');
+          }
+        });
+        if (typeof renderBooks === 'function') renderBooks();
+        if (typeof renderSelectBooksList === 'function') renderSelectBooksList();
+        if (typeof refreshAllUI === 'function') refreshAllUI();
+      }
+    } catch (err) {}
+  }
+
+  forceLoadBooksNow();
+  window.addEventListener('DOMContentLoaded', forceLoadBooksNow);
+  window.addEventListener('load', forceLoadBooksNow);
+  setTimeout(forceLoadBooksNow, 300);
+  setTimeout(forceLoadBooksNow, 1000);
+})();
+</script>
