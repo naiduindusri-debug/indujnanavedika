@@ -11971,3 +11971,193 @@ window.IV_BOOKS_PART2 = [
   setTimeout(hideLockedEditButton, 300);
 })();
 </script>
+<!-- === INLINE SMALL RATE BOX ON SAME LINE (ZERO EXTRA ROW) === -->
+<style>
+  .iv-rate-row, .iv-clean-rate-box { display: none !important; }
+  .iv-inline-rate {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    margin-left: 6px !important;
+    vertical-align: middle !important;
+  }
+  .iv-inline-rate span {
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    color: #B45309 !important;
+    white-space: nowrap !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+  .iv-inline-rate input {
+    width: 52px !important;
+    min-width: 52px !important;
+    max-width: 52px !important;
+    height: 24px !important;
+    padding: 0 2px !important;
+    margin: 0 !important;
+    border: 1.5px solid #D97706 !important;
+    border-radius: 6px !important;
+    text-align: center !important;
+    font-size: 13px !important;
+    font-weight: 900 !important;
+    color: #92400E !important;
+    background: #FFFBEB !important;
+    line-height: 1 !important;
+  }
+</style>
+
+<script>
+(function() {
+  window.ivTempPrices = window.ivTempPrices || {};
+
+  // పాత విరిగిన బాక్సులు ఎక్కడ పుట్టినా తక్షణం తొలగించడం
+  const killOldBoxes = () => document.querySelectorAll('.iv-rate-row, .iv-clean-rate-box').forEach(el => el.remove());
+  setInterval(killOldBoxes, 40);
+
+  // గ్రంథాల జాబితా: ఎడమవైపు అదే లైన్‌లో చిన్నగా 'కొత్త ₹ : [---]' కూర్చునేలా
+  window.renderSelectBooksList = function() {
+    const q = (document.getElementById('sel-book-search')?.value || '').trim();
+    const books = (typeof appData !== 'undefined' && Array.isArray(appData.books)) ? appData.books : [];
+    const filtered = books.filter(b => {
+      if (!q) return true;
+      if (typeof fuzzyMatchTelugu === 'function') return fuzzyMatchTelugu(b.name, q);
+      return (b.name || '').toLowerCase().includes(q.toLowerCase());
+    });
+
+    const box = document.getElementById('select-books-list');
+    if (!box) return;
+    if (!filtered.length) {
+      box.innerHTML = `<div style="text-align:center;color:#64748B;padding:24px;font-weight:700;">గ్రంథాలు దొరకలేదు.</div>`;
+      return;
+    }
+
+    box.innerHTML = filtered.map((b, idx) => {
+      const totalStock = Number(b.stock) || 0;
+      const qty = (typeof selectedPrBooks !== 'undefined' && selectedPrBooks[b.id]) ? Number(selectedPrBooks[b.id]) : 0;
+      const remStock = Math.max(0, totalStock - qty);
+      const curTemp = window.ivTempPrices[b.id] !== undefined ? window.ivTempPrices[b.id] : '';
+
+      const inlineRate = qty > 0 ? `
+        <span class="iv-inline-rate">
+          <span>• కొత్త ₹:</span>
+          <input type="number" inputmode="numeric" value="${curTemp}" placeholder="---"
+            onclick="event.stopPropagation()"
+            oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,4); if(this.value!==''){window.ivTempPrices['${b.id}']=Number(this.value);}else{delete window.ivTempPrices['${b.id}'];} if(typeof updatePrSelectedSummary==='function') updatePrSelectedSummary();">
+        </span>` : '';
+
+      return `
+        <div class="sel-book-item" style="display:flex!important;align-items:center!important;justify-content:space-between!important;gap:6px;padding:9px 8px;border-bottom:1px solid #E2E8F0;">
+          <div style="flex:1;min-width:0;line-height:1.35;">
+            <div style="font-size:14.5px;font-weight:800;color:#0F172A;"><span style="color:#64748B;margin-right:4px;">${idx + 1}.</span>${b.name}</div>
+            <div style="font-size:12px;font-weight:800;color:#059669;margin-top:3px;display:flex;align-items:center;flex-wrap:wrap;">
+              <span>₹${b.price || 0} • నిల్వ: <b class="stock-num-big" style="font-size:14px!important;">${remStock}</b></span>
+              ${inlineRate}
+            </div>
+          </div>
+          <div class="qty-controls" style="flex-shrink:0;">
+            <button type="button" class="qty-btn" onclick="changeSelQty('${b.id}', -1)">-</button>
+            <span class="qty-val ${qty > 0 ? 'qty-active' : ''}">${qty}</span>
+            <button type="button" class="qty-btn plus" onclick="changeSelQty('${b.id}', 1)" ${remStock === 0 ? 'style="opacity:0.4;"' : ''}>+</button>
+          </div>
+        </div>`;
+    }).join('');
+    killOldBoxes();
+  };
+
+  window.changeSelQty = function(id, delta) {
+    const b = (appData.books || []).find(x => x.id === id);
+    const maxStock = b ? (Number(b.stock) || 0) : 0;
+    const cur = (typeof selectedPrBooks !== 'undefined' && selectedPrBooks[id]) ? Number(selectedPrBooks[id]) : 0;
+
+    if (delta > 0 && cur >= maxStock) {
+      if (typeof showAlert === 'function') showAlert(`నిల్వలో కేవలం ${maxStock} గ్రంథాలు మాత్రమే ఉన్నాయి!`, 'error');
+      return;
+    }
+
+    const box = document.getElementById('select-books-list');
+    const prevTop = box ? box.scrollTop : 0;
+    const next = Math.max(0, cur + delta);
+
+    if (next === 0) {
+      delete selectedPrBooks[id];
+      delete window.ivTempPrices[id];
+    } else {
+      selectedPrBooks[id] = next;
+    }
+
+    window.renderSelectBooksList();
+    if (box) box.scrollTop = prevTop;
+    if (typeof updatePrSelectedSummary === 'function') updatePrSelectedSummary();
+  };
+
+  // ప్రచారం పేజీలో కొత్త రేటు లెక్కలు & మొత్తం విలువ
+  window.updatePrSelectedSummary = function() {
+    let count = 0, total = 0, rows = [];
+    Object.keys(selectedPrBooks || {}).forEach((id) => {
+      const qty = Number(selectedPrBooks[id]) || 0;
+      const b = (appData.books || []).find(x => x.id === id);
+      if (b && qty > 0) {
+        const effPrice = (window.ivTempPrices[id] !== undefined) ? Number(window.ivTempPrices[id]) : (Number(b.price) || 0);
+        const amt = qty * effPrice;
+        count += qty;
+        total += amt;
+        const rateTag = (window.ivTempPrices[id] !== undefined && Number(window.ivTempPrices[id]) !== Number(b.price))
+          ? ` <span style="color:#D97706;font-size:11px;">(కొత్త రేటు)</span>` : '';
+
+        rows.push(`
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;gap:8px;">
+            <div style="flex:1;">
+              <div style="font-size:13.5px;font-weight:800;color:#1E293B;">${rows.length + 1}. ${b.name}${rateTag}</div>
+              <div style="font-size:12.5px;font-weight:800;margin-top:2px;padding-left:14px;">
+                <span style="color:#15803D;">₹${effPrice}</span> <span style="color:#0F172A;">×</span> <span style="color:#1D4ED8;">${qty}</span>
+              </div>
+            </div>
+            <span style="font-size:14.5px;font-weight:900;color:#15803D;white-space:nowrap;">₹${amt}</span>
+            <button type="button" onclick="removeSelectedPrBook('${id}')" style="background:#FEE2E2;color:#DC2626;border:1.5px solid #EF4444;border-radius:6px;width:24px;height:24px;font-size:13px;font-weight:900;cursor:pointer;">✖</button>
+          </div>`);
+      }
+    });
+
+    const summaryBox = document.getElementById('pr-selected-summary');
+    const wrapperBox = summaryBox ? summaryBox.parentElement : null;
+
+    if (summaryBox && summaryBox.previousElementSibling) {
+      summaryBox.previousElementSibling.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px;";
+      summaryBox.previousElementSibling.innerHTML = `
+        <div style="background:#FFFFFF;padding:5px;text-align:center;">
+          <div style="font-size:11.5px;font-weight:800;color:#475569;">ఎంచుకున్న గ్రంథాలు</div>
+          <div id="pr-selected-count" style="font-size:19px;font-weight:900;color:#1D4ED8;margin-top:2px;">${count}</div>
+        </div>
+        <div style="background:#FFFFFF;padding:5px;text-align:center;">
+          <div style="font-size:11.5px;font-weight:800;color:#475569;">మొత్తం విలువ</div>
+          <div style="font-size:19px;font-weight:900;color:#15803D;margin-top:2px;">₹<span id="pr-selected-total">${total}</span></div>
+        </div>`;
+    }
+    if (summaryBox) summaryBox.innerHTML = rows.join('');
+    if (wrapperBox) wrapperBox.style.display = count > 0 ? 'block' : 'none';
+
+    const page = document.getElementById('page-pracharam');
+    const chip = document.getElementById('pr-show-fields-chip');
+    const vName = (document.getElementById('pr-village')?.value || '').trim();
+    if (page) {
+      if (count > 0 && !page.dataset.manualExpanded) {
+        page.classList.add('books-active');
+        if (chip) {
+          chip.style.display = 'block';
+          chip.innerHTML = `📍 ${vName ? vName + ' — ' : ''}గ్రామం & పెద్ద వివరాలు మార్చండి ▾`;
+        }
+      } else if (count === 0) {
+        delete page.dataset.manualExpanded;
+        page.classList.remove('books-active');
+        if (chip) chip.style.display = 'none';
+      }
+    }
+  };
+
+  if (localStorage.getItem('iv_locked_remember_num_v1')) {
+    const mBtn = document.getElementById('ivMasterBtn');
+    if (mBtn) mBtn.style.setProperty('display', 'none', 'important');
+  }
+})();
+</script>
