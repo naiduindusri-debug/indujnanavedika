@@ -5253,4 +5253,122 @@ window.IV_BOOKS_PART1 = [
   .iv-corner-garland-r { right: 4px !important; }
 </style>
 
+<!-- === CLEAN ARCH HEADER: 2 POORNA KALASHAMS + SWAMI NAME SIDE RED FLOWERS === -->
+<style>
+  header.app-header {
+    position: relative !important;
+    border-bottom-left-radius: 50% 34px !important;
+    border-bottom-right-radius: 50% 34px !important;
+    padding-top: 7px !important;
+    padding-bottom: 14px !important;
+    margin-bottom: 0 !important;
+    box-shadow: 0 5px 14px rgba(19, 13, 102, 0.25) !important;
+    overflow: hidden !important;
+  }
+
+  header.app-header .header-row {
+    align-items: center !important;
+    padding: 0 6px !important;
+  }
+
+  #cloud-sync-badge {
+    display: table !important;
+    width: auto !important;
+    max-width: 170px !important;
+    margin: 7px auto 5px auto !important;
+    padding: 2px 12px !important;
+    font-size: 10.5px !important;
+    line-height: 1.25 !important;
+    min-height: 19px !important;
+    border-radius: 999px !important;
+    box-shadow: 0 1px 4px rgba(5, 150, 105, 0.14) !important;
+  }
+</style>
+
+<script>
+(function() {
+  function setKalashamsAndNameFlowers() {
+    const hdr = document.querySelector('header.app-header');
+    const badge = document.getElementById('cloud-sync-badge');
+
+    // 1. 'డేటా భద్రపరచబడింది' బటన్‌ను హెడర్ కిందికి దింపడం
+    if (hdr && badge && badge.parentElement === hdr) {
+      hdr.insertAdjacentElement('afterend', badge);
+    }
+
+    // 2. స్వామి వారి పేరు ముందు ('శ్రీ' ముందు ఒక స్పేస్) & తర్వాత ('యోగేశ్వరుల' తర్వాత ఒక స్పేస్) ఎర్ర పువ్వులు
+    const blessEl = document.querySelector('.header-bless');
+    if (blessEl && !blessEl.dataset.ivNameFlowersDone) {
+      blessEl.dataset.ivNameFlowersDone = '1';
+      const redFlower = `<svg width="13" height="13" viewBox="0 0 24 24" xmlns="http://w3.org" style="display:inline-block;vertical-align:middle;"><circle cx="12" cy="5.5" r="4.3" fill="#EF4444"/><circle cx="18.2" cy="10" r="4.3" fill="#DC2626"/><circle cx="15.8" cy="17.2" r="4.3" fill="#EF4444"/><circle cx="8.2" cy="17.2" r="4.3" fill="#DC2626"/><circle cx="5.8" cy="10" r="4.3" fill="#EF4444"/><circle cx="12" cy="12" r="3" fill="#FDE047"/></svg>`;
+
+      let h = blessEl.innerHTML.trim();
+      if (h.includes('యోగేశ్వరుల')) {
+        h = redFlower + '&nbsp;' + h.replace('యోగేశ్వరుల', 'యోగేశ్వరుల&nbsp;' + redFlower);
+        blessEl.innerHTML = h;
+      } else {
+        blessEl.innerHTML = redFlower + '&nbsp;' + h + '&nbsp;' + redFlower;
+      }
+    }
+
+    // 3. హెడర్ ఎత్తుకు సరిగ్గా అమరే ఇత్తడి పూర్ణ కలశం (5 పచ్చటి మామిడి ఆకులు + కొబ్బరికాయ + తిలకం)
+    const kalashamSvg = `
+      <svg width="42" height="58" viewBox="0 0 64 88" fill="none" xmlns="http://w3.org" style="display:block;margin:auto;">
+        <defs>
+          <linearGradient id="ivKalashBrass" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#B45309"/>
+            <stop offset="35%" stop-color="#FDE047"/>
+            <stop offset="68%" stop-color="#F59E0B"/>
+            <stop offset="100%" stop-color="#78350F"/>
+          </linearGradient>
+          <linearGradient id="ivCoconutGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#A16207"/>
+            <stop offset="55%" stop-color="#78350F"/>
+            <stop offset="100%" stop-color="#451A03"/>
+          </linearGradient>
+          <linearGradient id="ivMangoLeaf" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#4ADE80"/>
+            <stop offset="60%" stop-color="#16A34A"/>
+            <stop offset="100%" stop-color="#14532D"/>
+          </linearGradient>
+        </defs>
+
+        <!-- 5 పచ్చటి మామిడి ఆకులు (Mango Leaves) -->
+        <path d="M23 36 C11 32, 5 24, 7 18 C14 21, 21 28, 25 35 Z" fill="url(#ivMangoLeaf)"/>
+        <path d="M41 36 C53 32, 59 24, 57 18 C50 21, 43 28, 39 35 Z" fill="url(#ivMangoLeaf)"/>
+        <path d="M26 35 C17 24, 15 13, 19 8 C24 13, 27 24, 29 34 Z" fill="url(#ivMangoLeaf)"/>
+        <path d="M38 35 C47 24, 49 13, 45 8 C40 13, 37 24, 35 34 Z" fill="url(#ivMangoLeaf)"/>
+        <path d="M29 33 C29 20, 30 9, 32 5 C34 9, 35 20, 35 33 Z" fill="url(#ivMangoLeaf)"/>
+
+        <!-- మధ్యలో కొబ్బరికాయ (Sriphalam / Coconut) -->
+        <path d="M23 35 C21 25, 25 14, 32 11 C39 14, 43 25, 41 35 Z" fill="url(#ivCoconutGrad)"/>
+        <path d="M32 11 L30.5 7 L33.5 7 Z" fill="#92400E"/>
+        <circle cx="32" cy="23" r="2" fill="#EF4444"/>
+
+        <!-- కలశం కంఠం (Rim & Neck) -->
+        <rect x="20" y="34" width="24" height="4.5" rx="2.2" fill="url(#ivKalashBrass)"/>
+        <path d="M23 38.5 L41 38.5 L39 44 L25 44 Z" fill="#B45309"/>
+
+        <!-- గుండ్రని ఇత్తడి కలశం చెంబు (Pot Body) -->
+        <path d="M25 44 C13 48, 12 68, 22 76 L42 76 C52 68, 51 48, 39 44 Z" fill="url(#ivKalashBrass)"/>
+
+        <!-- కలశం మీద పసుపు & కుంకుమ తిలకం -->
+        <path d="M29 53 L29 63 M35 53 L35 63 M29 63 Q32 65 35 63" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="32" cy="58" r="2.3" fill="#DC2626"/>
+
+        <!-- కలశం పీఠం (Base Stand) -->
+        <path d="M21 76 L43 76 L46 82 L18 82 Z" fill="url(#ivKalashBrass)"/>
+        <rect x="16" y="82" width="32" height="3.5" rx="1.7" fill="#92400E"/>
+      </svg>`;
+
+    const lBox = document.getElementById('hdr-lamp-l');
+    const rBox = document.getElementById('hdr-lamp-r');
+    if (lBox) lBox.innerHTML = kalashamSvg;
+    if (rBox) rBox.innerHTML = kalashamSvg;
+  }
+
+  setKalashamsAndNameFlowers();
+  setTimeout(setKalashamsAndNameFlowers, 150);
+})();
+</script>
 
