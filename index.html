@@ -4707,3 +4707,18 @@ window.IV_BOOKS_PART1 = [
   });
 })();
 </script>
+<script>
+(function() {
+  const vInp = document.getElementById('pr-village');
+  if (vInp) {
+    vInp.removeAttribute('oninput');
+    vInp.addEventListener('input', function(e) {
+      const itype = (e && e.inputType) || '';
+      if (itype.startsWith('delete')) return;
+      if (typeof window.smartAutoFillVillage === 'function') {
+        window.smartAutoFillVillage(this.value);
+      }
+    });
+  }
+})();
+</script>
