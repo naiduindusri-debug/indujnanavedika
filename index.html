@@ -5004,3 +5004,26 @@ window.IV_BOOKS_PART1 = [
     letter-spacing: 0.3px !important;
   }
 </style>
+<script>
+(function() {
+  function fixPlusMinusButtons() {
+    const addBtn = document.querySelector('button[onclick*="applyBulkStockChange(1)"]');
+    const subBtn = document.querySelector('button[onclick*="applyBulkStockChange(-1)"]');
+    if (addBtn && subBtn && addBtn.parentElement) {
+      const wrap = addBtn.parentElement;
+      wrap.style.cssText = 'display:flex !important; flex-direction:column !important; gap:14px !important; margin-top:8px !important;';
+      [addBtn, subBtn].forEach(b => {
+        b.style.width = '100%';
+        b.style.padding = '13px 16px';
+        b.style.fontSize = '16px';
+        b.style.fontWeight = '900';
+        b.style.borderRadius = '11px';
+      });
+    }
+  }
+
+  fixPlusMinusButtons();
+  document.addEventListener('click', () => setTimeout(fixPlusMinusButtons, 30));
+})();
+</script>
+
