@@ -4695,4 +4695,16 @@ window.IV_BOOKS_PART1 = [
 })();
 </script>
 
-    
+ <script>
+(function() {
+  const vInp = document.getElementById('pr-village');
+  if (vInp) {
+    vInp.addEventListener('input', function() {
+      if (typeof window.smartAutoFillVillage === 'function') {
+        window.smartAutoFillVillage(this.value);
+      }
+    });
+  }
+})();
+</script>
+   
