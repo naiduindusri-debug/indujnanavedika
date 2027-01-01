@@ -1813,3 +1813,125 @@ window.IV_BOOKS_PART1 = [
 </body>
 </html>
 <style>
+<style>
+  body.kb-open .bottom-wrapper,
+  body.kb-open .bottom-nav {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+  }
+</style>
+
+<script>
+(function() {
+  const PERM_PHONE_KEY = 'iv_permanent_locked_phone_v2';
+  const PHONE_SAFE_KEY = 'iv_phone_internal_safe_backup_v1';
+
+  // 1. కీబోర్డ్ వచ్చినప్పుడు కింది 4 బటన్లు పైకి లేవకుండా పూర్తిగా దాచడం
+  document.addEventListener('focusin', e => {
+    const t = e.target;
+    if (t && ((t.tagName === 'INPUT' && t.type !== 'date' && t.type !== 'file') || t.tagName === 'TEXTAREA')) {
+      document.body.classList.add('kb-open');
+    }
+  }, true);
+  document.addEventListener('focusout', () => {
+    setTimeout(() => {
+      const a = document.activeElement;
+      if (!a || (a.tagName !== 'INPUT' && a.tagName !== 'TEXTAREA')) {
+        document.body.classList.remove('kb-open');
+      }
+    }, 120);
+  }, true);
+
+  // 2. త్రైతశకం (48) & హెచ్చరిక (5) నొక్కితే కింది పాప్-అప్ అస్సలు రాకుండా చేయడం
+  ['ivY', 'ivL'].forEach(id => {
+    const inp = document.getElementById(id);
+    if (inp) {
+      inp.style.position = 'relative';
+      inp.style.zIndex = '50';
+      inp.addEventListener('click', e => { e.stopPropagation(); if (!inp.disabled) inp.focus(); });
+      inp.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+    }
+  });
+  ['ivSentLine', 'ivRecvLine'].forEach((id, idx) => {
+    const line = document.getElementById(id);
+    if (line) {
+      line.removeAttribute('onclick');
+      line.addEventListener('click', e => {
+        if (e.target === line && typeof showAuditBooksModal === 'function') {
+          showAuditBooksModal(idx === 0 ? 'sent' : 'recv');
+        }
+      });
+    }
+  });
+
+  // 3. సెట్టింగ్స్ లేఅవుట్ & ఫోన్ నంబర్ శాశ్వత లాక్
+  function initCleanSettings() {
+    const uInp = document.getElementById('set-user-id');
+    const note = document.getElementById('iv-lock-note');
+    const mBtn = document.getElementById('ivMasterBtn');
+    const dataArea = document.getElementById('ivDataArea');
+    if (!uInp || !mBtn || !dataArea) return;
+
+    if (!uInp.parentElement.contains(mBtn)) {
+      mBtn.style.flexShrink = '0';
+      mBtn.style.height = '38px';
+      uInp.parentElement.appendChild(mBtn);
+    }
+    if (note && uInp.parentElement.previousElementSibling !== note) {
+      uInp.parentElement.parentElement.insertBefore(note, uInp.parentElement);
+    }
+    dataArea.classList.remove('locked');
+    const btnsWrap = dataArea.querySelector('.btn-stack');
+    if (btnsWrap) {
+      btnsWrap.id = 'ivCloudBtnsWrap';
+      btnsWrap.classList.add('iv-blur-area', 'locked');
+    }
+
+    const lockedPhone = localStorage.getItem(PERM_PHONE_KEY) || '';
+    if (lockedPhone) {
+      uInp.value = lockedPhone;
+      uInp.disabled = true;
+      if (note) note.style.display = 'none';
+    } else if (note) {
+      note.style.display = 'block';
+      note.style.background = '#FEF2F2';
+      note.style.color = '#DC2626';
+      note.textContent = '⚠️ ఒకసారి మీ గుర్తుండే నంబర్ వేసి సేవ్ చేస్తే అది శాశ్వతంగా లాక్ అవుతుంది';
+    }
+  }
+
+  // 4. ఫోన్ బ్యాకప్ సేవ్ & 1-క్లిక్ రీస్టోర్
+  window.exportPhoneBackup = function() {
+    const snap = {
+      savedAt: new Date().toLocaleString('en-IN'),
+      totalBooks: (appData.books || []).reduce((s, b) => s + (Number(b.stock) || 0), 0),
+      data: appData
+    };
+    localStorage.setItem(PHONE_SAFE_KEY, JSON.stringify(snap));
+    showAlert(`ఫోన్ బ్యాకప్ సేవ్ అయింది! (${snap.savedAt})`);
+  };
+
+  const restoreBtn = document.querySelector('button[onclick*="import-file"]');
+  if (restoreBtn) {
+    restoreBtn.removeAttribute('onclick');
+    restoreBtn.addEventListener('click', function() {
+      const raw = localStorage.getItem(PHONE_SAFE_KEY);
+      if (!raw) return showAlert('ముందుగా ఫోన్ బ్యాకప్ సేవ్ చేయండి!', 'error');
+      const snap = JSON.parse(raw);
+      if (snap && snap.data && Array.isArray(snap.data.books)) {
+        appData = Object.assign(appData, snap.data);
+        saveLocalData(false);
+        refreshAllUI();
+        initCleanSettings();
+        showAlert(`రీస్టోర్ పూర్తయింది! (${snap.savedAt})`);
+      }
+    });
+  }
+
+  initCleanSettings();
+  document.addEventListener('click', e => {
+    if (e.target && e.target.closest('#nav-settings')) setTimeout(initCleanSettings, 50);
+  });
+})();
+</script>
