@@ -12797,3 +12797,157 @@ window.IV_BOOKS_PART2 = [
   };
 })();
 </script>
+<!-- === RECOVERY + KEEP SETTINGS & 100 BOOKS + ZERO SHAKE SELECT BOOKS === -->
+<style>
+  #select-books-list, #select-books-list * {
+    overflow-anchor: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+  .iv-rate-row, .iv-clean-rate-box, .pr-num-tag { display: none !important; }
+  .iv-inline-rate {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin-top: 7px !important;
+    width: 100% !important;
+  }
+  .iv-inline-rate span {
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    color: #B45309 !important;
+    white-space: nowrap !important;
+  }
+  .iv-inline-rate input {
+    width: 56px !important;
+    height: 26px !important;
+    padding: 0 3px !important;
+    border: 1.5px solid #D97706 !important;
+    border-radius: 6px !important;
+    text-align: center !important;
+    font-size: 13.5px !important;
+    font-weight: 900 !important;
+    color: #92400E !important;
+    background: #FFFBEB !important;
+  }
+</style>
+
+<script>
+(function() {
+  // 1. ఆగిపోయిన setInterval ని మళ్ళీ అసలు స్థితికి తీసుకురావడం (iframe ద్వారా)
+  try {
+    const cleanFrame = document.createElement('iframe');
+    cleanFrame.style.display = 'none';
+    document.body.appendChild(cleanFrame);
+    if (cleanFrame.contentWindow && cleanFrame.contentWindow.setInterval) {
+      window.setInterval = cleanFrame.contentWindow.setInterval.bind(window);
+    }
+  } catch (e) {}
+
+  // 2. సెట్టింగ్స్ పేజీ & 100 గ్రంథాల లిస్టును మళ్ళీ యాక్టివ్ చేయడం
+  setTimeout(function() {
+    if (typeof appData !== 'undefined') {
+      if (!Array.isArray(appData.books) || appData.books.length === 0) {
+        let vault = null;
+        try { vault = JSON.parse(localStorage.getItem('iv_books_permanent_vault') || 'null'); } catch (e) {}
+        if (Array.isArray(vault) && vault.length > 0) {
+          appData.books = vault;
+        } else if (window.IV_BOOKS_PART1 && window.IV_BOOKS_PART2) {
+          appData.books = [...window.IV_BOOKS_PART1, ...window.IV_BOOKS_PART2].map((b, i) => ({
+            id: 'iv_bk_' + (i + 1), name: b.name, price: 0, stock: 0, pubYear: b.year, pages: b.pages
+          }));
+        }
+      }
+      if (typeof saveLocalData === 'function') saveLocalData(false);
+      if (typeof refreshAllUI === 'function') refreshAllUI();
+    }
+  }, 200);
+
+  // 3. గ్రంథాలు ఎంచుకునే పాప్-అప్: ఒక్కటే 1, 2 నంబర్లు + ఒత్తుకు తగలకుండా కింద బాక్స్ + Zero Jump
+  window.ivTempPrices = window.ivTempPrices || {};
+
+  window.renderSelectBooksList = function() {
+    document.querySelectorAll('.iv-rate-row, .iv-clean-rate-box, .pr-num-tag').forEach(el => el.remove());
+
+    const q = (document.getElementById('sel-book-search')?.value || '').trim();
+    const books = (typeof appData !== 'undefined' && Array.isArray(appData.books)) ? appData.books : [];
+    const filtered = books.filter(b => {
+      if (!q) return true;
+      if (typeof fuzzyMatchTelugu === 'function') return fuzzyMatchTelugu(b.name, q);
+      return (b.name || '').toLowerCase().includes(q.toLowerCase());
+    });
+
+    const box = document.getElementById('select-books-list');
+    if (!box) return;
+    if (!filtered.length) {
+      box.innerHTML = `<div style="text-align:center;color:#64748B;padding:24px;font-weight:700;">గ్రంథాలు దొరకలేదు.</div>`;
+      return;
+    }
+
+    box.innerHTML = filtered.map((b, idx) => {
+      const totalStock = Number(b.stock) || 0;
+      const qty = (typeof selectedPrBooks !== 'undefined' && selectedPrBooks[b.id]) ? Number(selectedPrBooks[b.id]) : 0;
+      const remStock = Math.max(0, totalStock - qty);
+      const curTemp = window.ivTempPrices[b.id] !== undefined ? window.ivTempPrices[b.id] : '';
+
+      return `
+        <div class="sel-book-item" data-bid="${b.id}" style="display:flex!important;align-items:center!important;justify-content:space-between!important;gap:6px;padding:10px 8px;border-bottom:1px solid #E2E8F0;">
+          <div style="flex:1;min-width:0;line-height:1.4;">
+            <div style="font-size:14.5px;font-weight:800;color:#0F172A;"><b style="color:#059669;margin-right:4px;">${idx + 1}.</b>${b.name}</div>
+            <div style="font-size:12px;font-weight:800;color:#059669;margin-top:3px;">
+              <span>₹${b.price || 0} • నిల్వ: <b class="rem-stk-val" style="font-size:13.5px!important;color:#047857;">${remStock}</b></span>
+              <div class="iv-inline-rate" style="display:${qty > 0 ? 'flex' : 'none'}!important;">
+                <span>• కొత్త ₹ :</span>
+                <input type="number" inputmode="numeric" value="${curTemp}" placeholder="---"
+                  onclick="event.stopPropagation()"
+                  oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,4); if(this.value!==''){window.ivTempPrices['${b.id}']=Number(this.value);}else{delete window.ivTempPrices['${b.id}'];} if(typeof updatePrSelectedSummary==='function') updatePrSelectedSummary();">
+              </div>
+            </div>
+          </div>
+          <div class="qty-controls" style="flex-shrink:0;">
+            <button type="button" class="qty-btn" onclick="changeSelQty('${b.id}', -1)">-</button>
+            <span class="qty-val ${qty > 0 ? 'qty-active' : ''}">${qty}</span>
+            <button type="button" class="qty-btn plus" onclick="changeSelQty('${b.id}', 1)" style="opacity:${remStock === 0 ? '0.4' : '1'};">+</button>
+          </div>
+        </div>`;
+    }).join('');
+  };
+
+  window.changeSelQty = function(id, delta) {
+    const b = (appData.books || []).find(x => x.id === id);
+    if (!b) return;
+    const maxStock = Number(b.stock) || 0;
+    const cur = (typeof selectedPrBooks !== 'undefined' && selectedPrBooks[id]) ? Number(selectedPrBooks[id]) : 0;
+
+    if (delta > 0 && cur >= maxStock) {
+      if (typeof showAlert === 'function') showAlert(`నిల్వలో కేవలం ${maxStock} గ్రంథాలు మాత్రమే ఉన్నాయి!`, 'error');
+      return;
+    }
+
+    const next = Math.max(0, cur + delta);
+    const remStock = Math.max(0, maxStock - next);
+
+    if (next === 0) {
+      delete selectedPrBooks[id];
+      delete window.ivTempPrices[id];
+    } else {
+      selectedPrBooks[id] = next;
+    }
+
+    const row = document.querySelector(`#select-books-list .sel-book-item[data-bid="${id}"]`);
+    if (row) {
+      row.querySelector('.qty-val').textContent = next;
+      row.querySelector('.qty-val').className = 'qty-val' + (next > 0 ? ' qty-active' : '');
+      row.querySelector('.rem-stk-val').textContent = remStock;
+      const rateWrap = row.querySelector('.iv-inline-rate');
+      if (rateWrap) {
+        rateWrap.style.setProperty('display', next > 0 ? 'flex' : 'none', 'important');
+        if (next === 0) rateWrap.querySelector('input').value = '';
+      }
+      row.querySelector('.qty-btn.plus').style.opacity = remStock === 0 ? '0.4' : '1';
+    }
+
+    if (typeof updatePrSelectedSummary === 'function') updatePrSelectedSummary();
+  };
+})();
+</script>
