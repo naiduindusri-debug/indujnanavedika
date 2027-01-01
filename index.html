@@ -3870,3 +3870,138 @@ window.IV_BOOKS_PART1 = [
   document.addEventListener('click', () => setTimeout(replaceBigBoxWithSimpleSwapBtn, 60));
 })();
 </script>
+<script>
+(function() {
+  // 1. పాప్-అప్ విండో లేకపోతే సృష్టించడం
+  if (!document.getElementById('iv-swap-book-modal')) {
+    const m = document.createElement('div');
+    m.className = 'modal-overlay';
+    m.id = 'iv-swap-book-modal';
+    m.innerHTML = `
+      <div class="modal-box">
+        <div class="modal-header">
+          <div class="modal-title">🔄 గ్రంథము మార్చు (ఈరోజు)</div>
+          <button type="button" class="modal-close" onclick="closeModal('iv-swap-book-modal')">×</button>
+        </div>
+        <div id="iv-swap-body"></div>
+      </div>`;
+    document.body.appendChild(m);
+  }
+
+  // 2. బటన్ నొక్కినప్పుడు ఈరోజు ఊర్లు చూపించడం
+  window.openSimpleSwapModal = function() {
+    const todayStr = getTodayISO();
+    const list = (appData.pracharam || []).filter(p => p.date === todayStr);
+    const body = document.getElementById('iv-swap-body');
+    if (!body) return;
+
+    if (!list.length) {
+      body.innerHTML = `<div style="text-align:center;color:#64748B;padding:18px;font-weight:800;">ఈరోజు నమోదులు లేవు.</div>`;
+    } else {
+      body.innerHTML = `
+        <div style="font-size:12.5px;font-weight:800;color:#475569;margin-bottom:8px;">ఏ ఊరిలో గ్రంథం మార్చాలో ఆ ఊరు నొక్కండి:</div>
+        ${list.map((p, i) => `
+          <div onclick="openVillageSwapEditor('${p.id}')"
+            style="padding:11px 12px;border-radius:10px;border:1.5px solid #3B82F6;background:#EFF6FF;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
+            <div>
+              <div style="font-size:14.5px;font-weight:900;color:#1E1B4B;">${i + 1}. ${p.village}</div>
+              <div style="font-size:12px;font-weight:800;color:#059669;">📚 ${p.totalBooks || 0} గ్రంథాలు • ₹${p.totalAmount || 0}</div>
+            </div>
+            <span style="background:#1D4ED8;color:#fff;padding:5px 10px;border-radius:8px;font-size:12px;font-weight:900;">మార్చు ▸</span>
+          </div>`).join('')}
+      `;
+    }
+    openModal('iv-swap-book-modal');
+  };
+
+  // 3. ఊరు నొక్కినప్పుడు లోపలి గ్రంథాలు తగ్గించి / కొత్తది కలిపే ఎడిటర్
+  window.openVillageSwapEditor = function(prId) {
+    const p = (appData.pracharam || []).find(x => x.id === prId);
+    const body = document.getElementById('iv-swap-body');
+    if (!p || !body) return;
+
+    const items = p.items || [];
+    const curHtml = items.length ? items.map((it, idx) => `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border:1.5px solid #CBD5E1;border-radius:9px;background:#fff;margin-bottom:7px;">
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:13.5px;font-weight:900;color:#1E1B4B;">${idx + 1}. ${it.name}</div>
+          <div style="font-size:12px;font-weight:800;color:#059669;">₹${it.price} × ${it.qty} = ₹${it.amount}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" onclick="adjustSwapItemQty('${p.id}', ${idx}, -1)" style="width:32px;height:32px;border-radius:8px;border:1.5px solid #FCA5A5;background:#FEE2E2;color:#DC2626;font-size:18px;font-weight:900;cursor:pointer;">-</button>
+          <span style="min-width:24px;text-align:center;font-size:16px;font-weight:900;color:#DC2626;">${it.qty}</span>
+          <button type="button" onclick="adjustSwapItemQty('${p.id}', ${idx}, 1)" style="width:32px;height:32px;border-radius:8px;border:none;background:#059669;color:#fff;font-size:18px;font-weight:900;cursor:pointer;">+</button>
+        </div>
+      </div>`).join('') : '<div style="color:#64748B;font-size:13px;font-weight:800;padding:8px;">గ్రంథాలు లేవు.</div>';
+
+    const bookOpts = (appData.books || []).filter(b => (Number(b.stock) || 0) > 0).map((b, i) =>
+      `<option value="${b.id}">${i + 1}. ${b.name} (₹${b.price} | నిల్వ: ${b.stock})</option>`
+    ).join('');
+
+    body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <button type="button" onclick="openSimpleSwapModal()" class="btn btn-soft btn-sm">◂ వెనక్కి</button>
+        <span style="font-size:14.5px;font-weight:900;color:#1E1B4B;">📍 ${p.village}</span>
+      </div>
+      <div style="font-size:12px;font-weight:900;color:#475569;margin-bottom:5px;">ఇచ్చిన గ్రంథాలు (- నొక్కితే స్టాక్ తిరిగి జమ అవుతుంది):</div>
+      ${curHtml}
+      <div style="background:#ECFDF5;border:1.5px solid #10B981;border-radius:10px;padding:9px;margin-top:10px;">
+        <div style="font-size:12.5px;font-weight:900;color:#065F46;margin-bottom:6px;">+ బదులుగా కొత్త గ్రంథం కలపండి:</div>
+        <select id="iv-swap-new-bk" class="form-control" style="margin-bottom:7px;font-size:13px;">${bookOpts}</select>
+        <div style="display:flex;gap:8px;">
+          <input type="number" id="iv-swap-new-qty" class="form-control" value="1" min="1" style="width:75px;text-align:center;">
+          <button type="button" class="btn btn-success" style="flex:1;padding:9px;" onclick="addSwapNewBook('${p.id}')">+ జత చేయండి</button>
+        </div>
+      </div>
+    `;
+  };
+
+  window.adjustSwapItemQty = function(prId, idx, delta) {
+    const p = (appData.pracharam || []).find(x => x.id === prId);
+    if (!p || !p.items || !p.items[idx]) return;
+    const it = p.items[idx];
+    const b = (appData.books || []).find(x => x.id === it.bookId || x.name === it.name);
+
+    if (delta > 0) {
+      if (!b || (Number(b.stock) || 0) <= 0) return showAlert('నిల్వలో స్టాక్ లేదు!', 'error');
+      b.stock = Number(b.stock) - 1;
+      it.qty = Number(it.qty) + 1;
+      it.amount = it.qty * (Number(it.price) || 0);
+    } else {
+      if (b) b.stock = (Number(b.stock) || 0) + 1;
+      it.qty = Number(it.qty) - 1;
+      if (it.qty <= 0) p.items.splice(idx, 1);
+      else it.amount = it.qty * (Number(it.price) || 0);
+    }
+
+    p.totalBooks = p.items.reduce((s, x) => s + (Number(x.qty) || 0), 0);
+    p.totalAmount = p.items.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+    saveLocalData(true);
+    refreshAllUI();
+    openVillageSwapEditor(prId);
+    showAlert('గ్రంథం మార్పు అప్‌డేట్ అయింది!');
+  };
+
+  window.addSwapNewBook = function(prId) {
+    const p = (appData.pracharam || []).find(x => x.id === prId);
+    const selId = document.getElementById('iv-swap-new-bk')?.value;
+    const qty = Math.max(1, Number(document.getElementById('iv-swap-new-qty')?.value) || 1);
+    const b = (appData.books || []).find(x => x.id === selId);
+    if (!p || !b) return;
+    if ((Number(b.stock) || 0) < qty) return showAlert(`నిల్వలో కేవలం ${b.stock} మాత్రమే ఉన్నాయి!`, 'error');
+
+    b.stock = Number(b.stock) - qty;
+    const price = Number(b.price) || 0;
+    const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+    p.items = p.items || [];
+    p.items.push({ bookId: b.id, name: b.name, qty, price, amount: qty * price, elder: '', phone: '', time: nowTime });
+    p.totalBooks = p.items.reduce((s, x) => s + (Number(x.qty) || 0), 0);
+    p.totalAmount = p.items.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+
+    saveLocalData(true);
+    refreshAllUI();
+    openVillageSwapEditor(prId);
+    showAlert(`"${b.name}" జత చేయబడింది!`);
+  };
+})();
+</script>
