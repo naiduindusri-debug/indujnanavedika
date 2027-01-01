@@ -2036,3 +2036,63 @@ window.IV_BOOKS_PART1 = [
   document.querySelectorAll('button[onclick*="openRemarkVillageModal"]').forEach(btn => btn.remove());
 })();
 </script>
+<style>
+  /* 1. సమస్యాత్మక గ్రామాలు బటన్ పూర్తిగా తొలగింపు */
+  button[onclick*="openRemarkVillageModal"],
+  #modal-remark-villages {
+    display: none !important;
+  }
+
+  /* 2. గ్రామ పెద్దల ఫోన్ నంబర్స్ & గ్రామ వివరాలు బాక్సులను అందంగా తీర్చిదిద్దడం */
+  #modal-elders .modal-box,
+  #modal-villages .modal-box {
+    background: linear-gradient(180deg, #FFFBEB 0%, #FFFFFF 35%, #F8FAFC 100%) !important;
+    border: 2.5px solid #F59E0B !important;
+    box-shadow: 0 18px 40px rgba(19, 13, 102, 0.28) !important;
+    padding: 16px !important;
+  }
+  #modal-elders .modal-header,
+  #modal-villages .modal-header {
+    background: linear-gradient(135deg, #130D66, #1E168A) !important;
+    margin: -16px -16px 14px -16px !important;
+    padding: 13px 16px !important;
+    border-radius: 13px 13px 0 0 !important;
+    border-bottom: 3px solid #F59E0B !important;
+  }
+  #modal-elders .modal-title,
+  #modal-villages .modal-title {
+    color: #FFFFFF !important;
+    font-size: 16px !important;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.4) !important;
+  }
+  #modal-elders input.form-control,
+  #modal-villages input.form-control {
+    background: #FFFFFF !important;
+    border: 2px solid #3B82F6 !important;
+    box-shadow: 0 2px 6px rgba(59, 130, 246, 0.12) !important;
+  }
+  #elders-list > div:only-child,
+  #villages-list > div:only-child {
+    background: #FFFFFF !important;
+    border: 1.5px dashed #CBD5E1 !important;
+    border-radius: 12px !important;
+    padding: 26px 16px !important;
+    color: #475569 !important;
+    font-size: 14px !important;
+  }
+</style>
+
+<script>
+(function() {
+  // సమస్యాత్మక గ్రామాలు బటన్ ఎక్కడ ఉన్నా పూర్తిగా తీసేయడం
+  function nukeProblemVillageBtn() {
+    document.querySelectorAll('button').forEach(btn => {
+      if ((btn.textContent || '').includes('సమస్యాత్మక గ్రామాలు')) {
+        btn.remove();
+      }
+    });
+  }
+  nukeProblemVillageBtn();
+  setTimeout(nukeProblemVillageBtn, 300);
+})();
+</script>
