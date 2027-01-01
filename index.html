@@ -4744,4 +4744,22 @@ window.IV_BOOKS_PART1 = [
   }
 })();
 </script>
+<script>
+(function() {
+  const yInp = document.getElementById('eb-year');
+  const pInp = document.getElementById('eb-pages');
+  if (yInp) {
+    yInp.disabled = true;
+    if (yInp.parentElement && yInp.parentElement.parentElement) {
+      yInp.parentElement.parentElement.style.display = 'none';
+    }
+  }
+  if (pInp) {
+    pInp.disabled = true;
+    if (pInp.parentElement && pInp.parentElement.parentElement) {
+      pInp.parentElement.parentElement.style.display = 'none';
+    }
+  }
+})();
+</script>
   
