@@ -4745,4 +4745,132 @@ window.IV_BOOKS_PART1 = [
 })();
 </script>
 
+<!-- === 1-100 PERMANENT LOCK + NEW BOOKS DELETE + BULK ADD/REDUCE STOCK === -->
+<div class="modal-overlay" id="iv-bulk-stock-modal" style="z-index:99998;">
+  <div class="modal-box" style="max-width:360px;padding:0;overflow:hidden;border:2.5px solid #F59E0B;">
+    <div style="background:linear-gradient(135deg,#130D66,#1E168A);padding:12px 15px;border-bottom:3px solid #F59E0B;display:flex;justify-content:space-between;align-items:center;">
+      <span style="color:#FFFFFF;font-size:15px;font-weight:900;">📦 స్టాక్ మార్పు (+ / -)</span>
+      <button type="button" class="modal-close" onclick="closeModal('iv-bulk-stock-modal')">×</button>
+    </div>
+    <div style="padding:15px;background:linear-gradient(180deg,#FFFBEB 0%,#FFFFFF 100%);">
+      <div id="iv-bs-name" style="font-size:14.5px;font-weight:900;color:#1E1B4B;margin-bottom:4px;"></div>
+      <div id="iv-bs-cur" style="font-size:13px;font-weight:800;color:#059669;margin-bottom:10px;"></div>
+      <input type="number" id="iv-bs-qty" class="form-control" placeholder="ఎన్ని గ్రంథాలు? (ఉదా: 100)" min="1" style="text-align:center;font-size:16px;margin-bottom:12px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">
+        <button type="button" class="btn btn-success" style="padding:10px;font-size:13.5px;" onclick="applyBulkStockChange(1)">➕ స్టాక్ కలపండి</button>
+        <button type="button" class="btn btn-danger" style="padding:10px;font-size:13.5px;" onclick="applyBulkStockChange(-1)">➖ స్టాక్ తగ్గించండి</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  let activeBulkBookId = null;
+
+  // 1. ఒకేసారి ఎంత సంఖ్య అయినా టైప్ చేసి (+ / -) స్టాక్ మార్చుకునే విండో
+  window.openBulkStockModal = function(bookId) {
+    const b = (appData.books || []).find(x => x.id === bookId);
+    if (!b) return;
+    activeBulkBookId = bookId;
+    document.getElementById('iv-bs-name').textContent = b.name;
+    document.getElementById('iv-bs-cur').textContent = `ప్రస్తుత నిల్వ స్టాక్: ${Number(b.stock) || 0} గ్రంథాలు`;
+    document.getElementById('iv-bs-qty').value = '';
+    openModal('iv-bulk-stock-modal');
+    setTimeout(() => document.getElementById('iv-bs-qty')?.focus(), 80);
+  };
+
+  window.applyBulkStockChange = function(sign) {
+    const b = (appData.books || []).find(x => x.id === activeBulkBookId);
+    const val = Math.floor(Number(document.getElementById('iv-bs-qty')?.value) || 0);
+    if (!b || val <= 0) return showAlert('సరైన సంఖ్య టైప్ చేయండి!', 'error');
+
+    const cur = Number(b.stock) || 0;
+    if (sign < 0 && val > cur) {
+      return showAlert(`నిల్వలో కేవలం ${cur} మాత్రమే ఉన్నాయి — అంతకంటే ఎక్కువ తగ్గించలేము!`, 'error');
+    }
+
+    const doUpdate = () => {
+      b.stock = Math.max(0, cur + (sign * val));
+      saveLocalData(true);
+      refreshAllUI();
+      closeModal('iv-bulk-stock-modal');
+      showAlert(sign > 0 ? `+${val} గ్రంథాలు స్టాక్‌కు కలిశాయి!` : `-${val} గ్రంథాలు స్టాక్ నుండి తగ్గించబడ్డాయి!`);
+    };
+
+    if (sign < 0) {
+      showSleekConfirm(
+        'స్టాక్ తగ్గింపు నిర్ధారణ',
+        `<b>"${b.name}"</b> నిల్వ నుండి <b>${val} గ్రంథాలను</b> తగ్గించాలా?<br><span style="color:#DC2626;font-size:12.5px;">(ప్రస్తుత నిల్వ ${cur} ➔ ${cur - val} అవుతుంది)</span>`,
+        '✔ అవును, తగ్గించు', 'btn-danger', doUpdate
+      );
+    } else {
+      doUpdate();
+    }
+  };
+    // 2. కొత్తగా చేర్చిన గ్రంథాన్ని (101వది నుండి) వార్నింగ్ అడిగి డిలీట్ చేయడం
+    window.deleteCustomAddedBook = function(bookId) {
+      const idx = (appData.books || []).findIndex(x => x.id === bookId);
+      if (idx < 100) return showAlert('అసలు 100 గ్రంథాలను తొలగించడానికి వీలులేదు!', 'error');
+      const b = appData.books[idx];
+      showSleekConfirm(
+        'కొత్త గ్రంథం తొలగింపు',
+        `<b>"${b.name}"</b> గ్రంథాన్ని జాబితా నుండి శాశ్వతంగా తొలగించాలా?`,
+        '✔ తొలగించు', 'btn-danger',
+        () => {
+          appData.books.splice(idx, 1);
+          saveLocalData(true);
+          refreshAllUI();
+          showAlert('కొత్త గ్రంథం తొలగించబడింది!');
+        }
+      );
+    };
+
+    // 3. గ్రంథాల కార్డులను అప్‌డేట్ చేయడం: 1-100 శాశ్వత లాక్ (పెన్సిల్ లేదు) + 101+ డిలీట్ బటన్ + ± స్టాక్
+    const origRenderBooks = window.renderBooksList;
+    window.renderBooksList = function() {
+      if (typeof origRenderBooks === 'function') origRenderBooks.apply(this, arguments);
+
+      const allBooks = appData.books || [];
+      document.querySelectorAll('#books-list .book-card, #books-list > div').forEach(card => {
+        const titleEl = card.querySelector('div:first-child');
+        if (!titleEl) return;
+        const m = (titleEl.textContent || '').trim().match(/^(\d+)\./);
+        if (!m) return;
+        const num = Number(m[1]);
+        const b = allBooks[num - 1];
+        if (!b) return;
+
+        // '+ స్టాక్' బటన్‌ను మన కొత్త '± స్టాక్' (కలపడం + తగ్గించడం) విండోకు కలపడం
+        const stkBtn = card.querySelector('button[onclick*="Stock"], button.btn-success');
+        if (stkBtn) {
+          stkBtn.textContent = '± స్టాక్';
+          stkBtn.removeAttribute('onclick');
+          stkBtn.onclick = function(e) {
+            e.stopPropagation();
+            openBulkStockModal(b.id);
+          };
+        }
+
+        // పెన్సిల్ (✏️) ఎడిట్ బటన్ పట్టుకుని: 1-100 అయితే పూర్తిగా తీసేయడం, 101+ అయితే ఎరుపు 🗑️ డిలీట్ బటన్‌గా మార్చడం
+        const editBtn = card.querySelector('button[onclick*="openEditBookModal"]');
+        if (editBtn) {
+          if (num <= 100) {
+            editBtn.remove();
+          } else {
+            editBtn.innerHTML = '🗑️';
+            editBtn.style.cssText = 'background:#FEE2E2;color:#DC2626;border:1.5px solid #FCA5A5;border-radius:8px;padding:6px 10px;font-weight:900;cursor:pointer;';
+            editBtn.removeAttribute('onclick');
+            editBtn.onclick = function(e) {
+              e.stopPropagation();
+              deleteCustomAddedBook(b.id);
+            };
+          }
+        }
+      });
+    };
+
+    if (typeof window.renderBooksList === 'function') window.renderBooksList();
+  })();
+  </script>
 
