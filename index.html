@@ -4464,3 +4464,184 @@ window.IV_BOOKS_PART1 = [
     };
   })();
   </script>
+<script>
+(function() {
+  // 5-రంగుల గ్రామ వివరాలు: గ్రామ పెద్దల లిస్టు లాగే (ఊరు ➔ 🏡 ఊరి చిరునామా & 📅 తేదీలు-గ్రంథాలు షార్ట్‌కట్లు)
+  let openVGrpKey = null;
+  let openVCardName = null;
+  let openVSubTab = {}; // { [vKey]: 'addr' | 'hist' | null }
+
+  window.ivToggleVGrp = function(key) {
+    openVGrpKey = (openVGrpKey === key) ? null : key;
+    window.renderVillagesList();
+  };
+
+  window.ivToggleVCard = function(e, vKey) {
+    if (e) e.stopPropagation();
+    openVCardName = (openVCardName === vKey) ? null : vKey;
+    window.renderVillagesList();
+  };
+
+  window.ivToggleVSub = function(e, vKey, tab) {
+    if (e) e.stopPropagation();
+    openVSubTab[vKey] = (openVSubTab[vKey] === tab) ? null : tab;
+    window.renderVillagesList();
+  };
+
+  window.renderVillagesList = function() {
+    const legend = document.querySelector('#modal-villages .modal-box > div:nth-child(2)');
+    if (legend) {
+      legend.innerHTML = `🟢 ≤3 నెలలు &nbsp;|&nbsp; 🔵 3-6 నెలలు &nbsp;|&nbsp; 🟡 6-9 నెలలు &nbsp;|&nbsp; 🟠 9-12 నెలలు &nbsp;|&nbsp; 🔴 >12 నెలలు`;
+    }
+
+    const q = (document.getElementById('village-search')?.value || '').trim().toLowerCase();
+    const map = {};
+    (appData.pracharam || []).forEach(p => {
+      const v = (p.village || '').trim();
+      if (!v) return;
+      const key = v.toLowerCase();
+      if (!map[key] || (p.date || '') >= (map[key].date || '')) {
+        map[key] = Object.assign({}, p, { village: v, vKey: key });
+      }
+    });
+
+    const today = new Date(getTodayISO());
+    const list = Object.values(map).filter(p =>
+      !q || (p.village || '').toLowerCase().includes(q) || (p.mandal || '').toLowerCase().includes(q)
+    );
+
+    const groups = [
+      { key: 'g3', title: '🟢 3 నెలల లోపు గ్రామాలు (0 - 90 రోజులు)', hdrBg: '#059669', hdrCol: '#FFFFFF', badgeBg: '#ECFDF5', badgeCol: '#065F46', items: [] },
+      { key: 'g6', title: '🔵 3 - 6 నెలల గ్రామాలు (91 - 180 రోజులు)', hdrBg: '#0284C7', hdrCol: '#FFFFFF', badgeBg: '#EFF6FF', badgeCol: '#1E40AF', items: [] },
+      { key: 'g9', title: '🟡 6 - 9 నెలల గ్రామాలు (181 - 270 రోజులు)', hdrBg: '#EAB308', hdrCol: '#1E293B', badgeBg: '#FEFCE8', badgeCol: '#854D0E', items: [] },
+      { key: 'g12', title: '🟠 9 - 12 నెలల గ్రామాలు (271 - 365 రోజులు)', hdrBg: '#EA580C', hdrCol: '#FFFFFF', badgeBg: '#FFF7ED', badgeCol: '#9A3412', items: [] },
+      { key: 'gOver', title: '🔴 12 నెలలు దాటిన గ్రామాలు (> 1 సంవత్సరం)', hdrBg: '#DC2626', hdrCol: '#FFFFFF', badgeBg: '#FEF2F2', badgeCol: '#991B1B', items: [] }
+    ];
+
+    list.forEach(p => {
+      const dt = p.date ? new Date(p.date) : today;
+      const days = isNaN(dt.getTime()) ? 0 : Math.max(0, Math.floor((today - dt) / 86400000));
+      const item = { p, days };
+      if (days <= 90) groups[0].items.push(item);
+      else if (days <= 180) groups[1].items.push(item);
+      else if (days <= 270) groups[2].items.push(item);
+      else if (days <= 365) groups[3].items.push(item);
+      else groups[4].items.push(item);
+    });
+      const box = document.getElementById('villages-list');
+      if (!box) return;
+
+      box.innerHTML = groups.map(g => {
+        g.items.sort((a, b) => b.days - a.days);
+        const isGroupOpen = q ? (g.items.length > 0) : (openVGrpKey === g.key);
+
+        const cardsHtml = g.items.length ? g.items.map(({ p, days }, i) => {
+          const isOpen = (openVCardName === p.vKey);
+          const subTab = openVSubTab[p.vKey] || null;
+          const safeKey = p.vKey.replace(/'/g, "\\'");
+
+          const vEntries = (appData.pracharam || []).filter(x => (x.village || '').trim().toLowerCase() === p.vKey);
+          let totB = 0, totA = 0;
+          vEntries.forEach(x => {
+            totB += Number(x.totalBooks) || 0;
+            totA += Number(x.totalAmount) || 0;
+          });
+
+          let subHtml = '';
+          if (isOpen && subTab === 'addr') {
+            subHtml = `
+              <div style="background:#FFFBEB;border:1.5px solid #F59E0B;border-radius:9px;padding:9px 10px;margin-top:8px;font-size:12.5px;font-weight:800;color:#78350F;line-height:1.6;">
+                <div>🏡 గ్రామం: <b>${p.village}</b></div>
+                <div>🏛️ పంచాయతీ: <b>${p.panchayat || '-'}</b></div>
+                <div>🗺️ మండలం: <b>${p.mandal || '-'}</b> • జిల్లా: <b>${p.district || '-'}</b></div>
+                <div style="margin-top:4px;color:#15803D;">📊 ఇప్పటివరకు: <b>${vEntries.length} సార్లు</b> • <b>${totB} గ్రంథాలు</b> • <b>₹${totA}</b></div>
+              </div>`;
+          } else if (isOpen && subTab === 'hist') {
+            const entriesHtml = vEntries.slice().reverse().map((ent, ei) => {
+              const dMems = (Array.isArray(ent.members) && ent.members.length)
+                ? ent.members
+                : ((appData.dailyMembers && appData.dailyMembers[ent.date]) || []);
+              const mBoxId = `v5_mem_${g.key}_${i}_${ei}`;
+              const memTags = dMems.length
+                ? dMems.map((m, mi) => `<span style="display:inline-block;background:#FFFBEB;border:1px solid #F59E0B;border-radius:6px;padding:2px 6px;margin:2px;">${mi + 1}. ${m}</span>`).join('')
+                : '<span style="color:#64748B;">సభ్యుల పేర్లు నమోదు చేయలేదు</span>';
+
+              const bLines = (ent.items || []).map((it, bi) => `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed #E2E8F0;font-size:12px;font-weight:800;">
+                  <span style="flex:1;color:#1E293B;">${bi + 1}. ${it.name} ${it.elder ? '<span style="color:#6B21A8;">(' + it.elder + ')</span>' : ''}</span>
+                  <span style="white-space:nowrap;background:#ECFDF5;color:#059669;border:1px solid #A7F3D0;padding:2px 7px;border-radius:6px;font-weight:900;">${it.qty} × ₹${it.price} = ₹${it.amount}</span>
+                </div>`).join('');
+
+              return `
+                <div style="background:#FFFFFF;border:1.5px solid #CBD5E1;border-radius:9px;padding:8px 9px;margin-top:7px;">
+                  <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;color:#1E1B4B;border-bottom:1px dashed #CBD5E1;padding-bottom:4px;margin-bottom:5px;">
+                    <span>📅 ${formatIndDate(ent.date)} (${(ent.date || '').slice(0, 4)}) ${ent.time ? '• ⏰ ' + ent.time : ''}</span>
+                    <span style="color:#059669;">${ent.totalBooks || 0} గ్రంథాలు • ₹${ent.totalAmount || 0}</span>
+                  </div>
+                  <div style="margin-bottom:5px;">
+                    <button type="button" class="iv-mem-shortcut-btn" onclick="toggleMemShortcutBox(event, '${mBoxId}')"
+                      style="background:linear-gradient(135deg,#0F766E,#059669);color:#fff;border:none;border-radius:7px;padding:4px 9px;font-size:11.5px;font-weight:900;cursor:pointer;">
+                      👥 ప్రచార సభ్యులు (${dMems.length}) ▾
+                    </button>
+                    <div id="${mBoxId}" class="iv-mem-shortcut-box" style="display:none;margin-top:5px;padding:6px;background:#F8FAFC;border:1.5px solid #059669;border-radius:8px;font-size:11.5px;font-weight:800;color:#1E293B;">
+                      ${memTags}
+                    </div>
+                  </div>
+                  ${bLines}
+                </div>`;
+            }).join('');
+
+            subHtml = `
+              <div style="margin-top:8px;">
+                <div style="font-size:12.5px;font-weight:900;color:#15803D;background:#ECFDF5;padding:6px 9px;border-radius:8px;border:1px solid #A7F3D0;">
+                  📊 మొత్తం: <b>${totB} గ్రంథాలు</b> • విలువ: <b>₹${totA}</b>
+                </div>
+                ${entriesHtml}
+              </div>`;
+          }
+
+          return `
+            <div style="background:#FFFFFF;border:2px solid ${g.hdrBg};border-radius:11px;margin-bottom:9px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,0.05);">
+              <div onclick="ivToggleVCard(event,'${safeKey}')" style="padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;background:${g.badgeBg};">
+                <div style="flex:1;min-width:0;">
+                  <div style="font-size:15px;font-weight:900;color:${g.badgeCol};">${i + 1}. 🏡 ${p.village}</div>
+                  <div style="font-size:12.5px;font-weight:800;color:#334155;margin-top:2px;">📍 మండలం: <b>${p.mandal || '-'}</b> • 📅 ${formatIndDate(p.date)}</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                  <span style="background:#FFFFFF;color:${g.badgeCol};border:1.5px solid ${g.hdrBg};padding:2px 8px;border-radius:8px;font-size:12px;font-weight:900;">${days} రోజులు</span>
+                  <span style="font-size:13px;font-weight:900;color:${g.badgeCol};">${isOpen ? '▲' : '▼'}</span>
+                </div>
+              </div>
+
+              ${isOpen ? `
+                <div onclick="event.stopPropagation()" style="padding:10px 11px;border-top:1.5px solid ${g.hdrBg};background:#FFFFFF;">
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+                    <button type="button" onclick="ivToggleVSub(event,'${safeKey}','addr')"
+                      style="padding:8px;border-radius:8px;border:1.5px solid #F59E0B;background:${subTab === 'addr' ? '#F59E0B' : '#FFFBEB'};color:${subTab === 'addr' ? '#fff' : '#92400E'};font-size:12.5px;font-weight:900;cursor:pointer;">
+                      🏡 ఊరి చిరునామా ${subTab === 'addr' ? '▲' : '▼'}
+                    </button>
+                    <button type="button" onclick="ivToggleVSub(event,'${safeKey}','hist')"
+                      style="padding:8px;border-radius:8px;border:1.5px solid #10B981;background:${subTab === 'hist' ? '#059669' : '#ECFDF5'};color:${subTab === 'hist' ? '#fff' : '#065F46'};font-size:12.5px;font-weight:900;cursor:pointer;">
+                      📅 తేదీలు & గ్రంథాలు (${totB}) ${subTab === 'hist' ? '▲' : '▼'}
+                    </button>
+                  </div>
+                  ${subHtml}
+                </div>` : ''}
+            </div>`;
+        }).join('') : `<div style="text-align:center;color:#64748B;font-size:13px;font-weight:800;padding:12px;">ఈ విభాగంలో గ్రామాలు లేవు.</div>`;
+
+        return `
+          <div class="v-acc-card ${isGroupOpen ? 'open' : ''}" data-gkey="${g.key}" style="border-color:${g.hdrBg};">
+            <div class="v-acc-hdr" style="background:${g.hdrBg};color:${g.hdrCol};" onclick="ivToggleVGrp('${g.key}')">
+              <span>${g.title}</span>
+              <span style="display:flex;align-items:center;gap:6px;">
+                <span style="background:rgba(255,255,255,0.25);padding:2px 9px;border-radius:10px;font-size:12.5px;">${g.items.length}</span>
+                <span class="v-acc-arrow" style="font-size:12px;">${isGroupOpen ? '▲' : '▼'}</span>
+              </span>
+            </div>
+            <div class="v-acc-body">${cardsHtml}</div>
+          </div>`;
+      }).join('');
+    };
+  })();
+  </script>
