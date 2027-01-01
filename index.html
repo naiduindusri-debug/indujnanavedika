@@ -2096,3 +2096,156 @@ window.IV_BOOKS_PART1 = [
   setTimeout(nukeProblemVillageBtn, 300);
 })();
 </script>
+<style>
+  /* 1. యాప్ మొత్తంలో అన్ని పాప్-అప్ విండోలు & టైపింగ్ బాక్సులకు అందమైన రంగుల డిజైన్ */
+  .modal-box {
+    background: linear-gradient(180deg, #FFFBEB 0%, #FFFFFF 28%, #F8FAFC 100%) !important;
+    border: 2.5px solid #F59E0B !important;
+    box-shadow: 0 18px 42px rgba(19, 13, 102, 0.28) !important;
+  }
+  .modal-header {
+    background: linear-gradient(135deg, #130D66, #1E168A) !important;
+    margin: -14px -14px 12px -14px !important;
+    padding: 12px 14px !important;
+    border-radius: 13px 13px 0 0 !important;
+    border-bottom: 3px solid #F59E0B !important;
+  }
+  .modal-title {
+    color: #FFFFFF !important;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.4) !important;
+  }
+  input.form-control, textarea.form-control, select.form-control {
+    background: linear-gradient(180deg, #FFFFFF 0%, #F0F9FF 100%) !important;
+    border: 2px solid #2563EB !important;
+    color: #1E1B4B !important;
+    font-weight: 800 !important;
+    border-radius: 11px !important;
+    box-shadow: inset 0 1px 3px rgba(37, 99, 235, 0.1) !important;
+  }
+  input.form-control:focus, textarea.form-control:focus {
+    background: #FFFBEB !important;
+    border-color: #D97706 !important;
+    color: #78350F !important;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25) !important;
+  }
+  input.form-control::placeholder, textarea.form-control::placeholder {
+    color: #64748B !important;
+    font-weight: 700 !important;
+  }
+
+  /* 2. టచ్ చేస్తే తెరుచుకునే 5-రంగుల గ్రామ బాక్సుల డిజైన్ */
+  .v-acc-card {
+    border-radius: 13px;
+    margin-bottom: 10px;
+    overflow: hidden;
+    border: 2px solid #CBD5E1;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.06);
+  }
+  .v-acc-hdr {
+    padding: 12px 14px;
+    font-size: 14px;
+    font-weight: 900;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+  }
+  .v-acc-body {
+    display: none;
+    padding: 10px;
+    background: #FFFFFF;
+  }
+  .v-acc-card.open .v-acc-body {
+    display: block;
+  }
+</style>
+
+<script>
+(function() {
+  let openVillageGroupKey = null;
+
+  window.toggleVillageGroupBox = function(key) {
+    openVillageGroupKey = (openVillageGroupKey === key) ? null : key;
+    document.querySelectorAll('#villages-list .v-acc-card').forEach(card => {
+      const k = card.getAttribute('data-gkey');
+      const isOpen = (k === openVillageGroupKey);
+      card.classList.toggle('open', isOpen);
+      const arrow = card.querySelector('.v-acc-arrow');
+      if (arrow) arrow.textContent = isOpen ? '▲' : '▼';
+    });
+  };
+
+  window.renderVillagesList = function() {
+    const legend = document.querySelector('#modal-villages .modal-box > div:nth-child(2)');
+    if (legend) {
+      legend.innerHTML = `🟢 ≤3 నెలలు &nbsp;|&nbsp; 🔵 3-6 నెలలు &nbsp;|&nbsp; 🟡 6-9 నెలలు &nbsp;|&nbsp; 🟠 9-12 నెలలు &nbsp;|&nbsp; 🔴 >12 నెలలు`;
+    }
+
+    const q = (document.getElementById('village-search')?.value || '').trim().toLowerCase();
+    const map = {};
+    (appData.pracharam || []).forEach(p => {
+      const v = (p.village || '').trim();
+      if (!v) return;
+      if (!map[v] || p.date > map[v].date) map[v] = p;
+    });
+
+    const today = new Date(getTodayISO());
+    const list = Object.values(map).filter(p =>
+      !q || (p.village || '').toLowerCase().includes(q) || (p.mandal || '').toLowerCase().includes(q)
+    );
+
+    const groups = [
+      { key: 'g3', title: '🟢 3 నెలల లోపు గ్రామాలు (0 - 90 రోజులు)', hdrBg: '#059669', hdrCol: '#FFFFFF', rowCls: 'v-green', txtCol: '#065F46', items: [] },
+      { key: 'g6', title: '🔵 3 - 6 నెలల గ్రామాలు (91 - 180 రోజులు)', hdrBg: '#0284C7', hdrCol: '#FFFFFF', rowCls: 'v-blue', txtCol: '#075985', items: [] },
+      { key: 'g9', title: '🟡 6 - 9 నెలల గ్రామాలు (181 - 270 రోజులు)', hdrBg: '#EAB308', hdrCol: '#1E293B', rowCls: 'v-yellow', txtCol: '#854D0E', items: [] },
+      { key: 'g12', title: '🟠 9 - 12 నెలల గ్రామాలు (271 - 365 రోజులు)', hdrBg: '#EA580C', hdrCol: '#FFFFFF', rowCls: 'v-orange', txtCol: '#9A3412', items: [] },
+      { key: 'gOver', title: '🔴 12 నెలలు దాటిన గ్రామాలు (> 1 సంవత్సరం)', hdrBg: '#DC2626', hdrCol: '#FFFFFF', rowCls: 'v-red', txtCol: '#991B1B', items: [] }
+    ];
+
+    list.forEach(p => {
+      const days = Math.max(0, Math.floor((today - new Date(p.date)) / 86400000));
+      const item = { p, days };
+      if (days <= 90) groups[0].items.push(item);
+      else if (days <= 180) groups[1].items.push(item);
+      else if (days <= 270) groups[2].items.push(item);
+      else if (days <= 365) groups[3].items.push(item);
+      else groups[4].items.push(item);
+    });
+
+    const box = document.getElementById('villages-list');
+    if (!box) return;
+
+    box.innerHTML = groups.map(g => {
+      g.items.sort((a, b) => b.days - a.days);
+      // సెర్చ్ చేస్తే ఆటోమేటిక్‌గా ఓపెన్ అవుతుంది, లేదంటే టచ్ చేసిన బాక్స్ ఓపెన్ అవుతుంది
+      const isOpen = q ? (g.items.length > 0) : (openVillageGroupKey === g.key);
+
+      const rowsHtml = g.items.length ? g.items.map(({ p, days }, i) => `
+        <div class="village-row ${g.rowCls}" style="margin-bottom:${i === g.items.length - 1 ? '0' : '8px'};border-width:1.5px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:14.5px;color:${g.txtCol};">
+            <span>${i + 1}. ${p.village}</span>
+            <span style="background:#FFFFFF;padding:2px 8px;border-radius:8px;font-size:12px;border:1px solid ${g.hdrBg};">${days} రోజులు</span>
+          </div>
+          <div style="font-size:12.5px;font-weight:800;color:#1E293B;margin-top:4px;">
+            📍 మండలం: <span style="color:#1D4ED8;">${p.mandal || '-'}</span> &nbsp;•&nbsp; 📅 <span style="color:#059669;">${formatIndDate(p.date)}</span>
+          </div>
+          ${p.elder ? `<div style="font-size:12px;font-weight:800;color:#6B21A8;margin-top:2px;">👤 ${p.elder} ${p.phone ? '(' + p.phone + ')' : ''}</div>` : ''}
+        </div>`).join('')
+        : `<div style="text-align:center;color:#64748B;font-size:13px;font-weight:800;padding:12px;">ఈ విభాగంలో గ్రామాలు లేవు.</div>`;
+
+      return `
+        <div class="v-acc-card ${isOpen ? 'open' : ''}" data-gkey="${g.key}" style="border-color:${g.hdrBg};">
+          <div class="v-acc-hdr" style="background:${g.hdrBg};color:${g.hdrCol};" onclick="toggleVillageGroupBox('${g.key}')">
+            <span>${g.title}</span>
+            <span style="display:flex;align-items:center;gap:6px;">
+              <span style="background:rgba(255,255,255,0.25);padding:2px 9px;border-radius:10px;font-size:12.5px;">${g.items.length}</span>
+              <span class="v-acc-arrow" style="font-size:12px;">${isOpen ? '▲' : '▼'}</span>
+            </span>
+          </div>
+          <div class="v-acc-body">${rowsHtml}</div>
+        </div>`;
+    }).join('');
+  };
+})();
+</script>
