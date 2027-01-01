@@ -2025,3 +2025,14 @@ window.IV_BOOKS_PART1 = [
   document.addEventListener('click', () => setTimeout(showAndAttachFourBtnsLock, 60));
 })();
 </script>
+<style>
+  button[onclick*="openRemarkVillageModal"],
+  #modal-remark-villages {
+    display: none !important;
+  }
+</style>
+<script>
+(function() {
+  document.querySelectorAll('button[onclick*="openRemarkVillageModal"]').forEach(btn => btn.remove());
+})();
+</script>
