@@ -12951,3 +12951,94 @@ window.IV_BOOKS_PART2 = [
   };
 })();
 </script>
+<!-- === SINGLE ACTIVE RATE BOX (ACCORDION) + TEMP SETTLEMENT ONLY === -->
+<script>
+(function() {
+  window.ivTempPrices = window.ivTempPrices || {};
+  let activeRateBookId = null;
+
+  // ఏ గ్రంథం బాక్స్ ఒక్కటే ఓపెన్ ఉండాలో నియంత్రించే ఫంక్షన్
+  function showOnlyActiveRateBox(targetId) {
+    activeRateBookId = targetId;
+    document.querySelectorAll('#select-books-list .sel-book-item').forEach(row => {
+      const bid = row.getAttribute('data-bid');
+      const qty = (typeof selectedPrBooks !== 'undefined' && selectedPrBooks[bid]) ? Number(selectedPrBooks[bid]) : 0;
+      const rateWrap = row.querySelector('.iv-inline-rate');
+      if (rateWrap) {
+        const shouldShow = (bid === activeRateBookId && qty > 0);
+        rateWrap.style.setProperty('display', shouldShow ? 'flex' : 'none', 'important');
+      }
+    });
+  }
+
+  // 1. లిస్టు ఓపెన్ చేసినప్పుడు కేవలం యాక్టివ్ గ్రంథం బాక్స్ మాత్రమే చూపించడం
+  const origRenderSel = window.renderSelectBooksList;
+  window.renderSelectBooksList = function() {
+    if (typeof origRenderSel === 'function') origRenderSel.apply(this, arguments);
+
+    document.querySelectorAll('#select-books-list .sel-book-item').forEach(row => {
+      const bid = row.getAttribute('data-bid');
+      const qty = (typeof selectedPrBooks !== 'undefined' && selectedPrBooks[bid]) ? Number(selectedPrBooks[bid]) : 0;
+      const rateWrap = row.querySelector('.iv-inline-rate');
+
+      if (rateWrap) {
+        const shouldShow = (bid === activeRateBookId && qty > 0);
+        rateWrap.style.setProperty('display', shouldShow ? 'flex' : 'none', 'important');
+      }
+
+      // గ్రంథం పేరు మీద టచ్ చేసినా ఆ గ్రంథం బాక్స్ ఓపెన్ అయి మిగతావి క్లోజ్ అవ్వడం
+      row.onclick = function(e) {
+        if (e.target && (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT')) return;
+        const curQty = (typeof selectedPrBooks !== 'undefined' && selectedPrBooks[bid]) ? Number(selectedPrBooks[bid]) : 0;
+        if (curQty > 0) {
+          showOnlyActiveRateBox(activeRateBookId === bid ? null : bid);
+        }
+      };
+    });
+  };
+
+  // 2. '+' లేదా '-' నొక్కినప్పుడు ఆ గ్రంథం బాక్స్ ఓపెన్ అయి, వేరే గ్రంథం బాక్స్ క్లోజ్ అవ్వడం
+  const origChangeQty = window.changeSelQty;
+  window.changeSelQty = function(id, delta) {
+    if (typeof origChangeQty === 'function') origChangeQty.apply(this, arguments);
+    const curQty = (typeof selectedPrBooks !== 'undefined' && selectedPrBooks[id]) ? Number(selectedPrBooks[id]) : 0;
+    if (curQty > 0) {
+      showOnlyActiveRateBox(id);
+    } else if (activeRateBookId === id) {
+      showOnlyActiveRateBox(null);
+    }
+  };
+
+  // 3. సేవ్ చేసేటప్పుడు ఆ రోజు సెటిల్మెంట్ లో కొత్త రేటు వాడి, ఒరిజినల్ రేటు అలాగే ఉంచడం
+  if (typeof window.savePracharam === 'function' && !window.savePracharam._ivTempExact) {
+    const origSavePr = window.savePracharam;
+    window.savePracharam = function() {
+      const savedOrigPrices = {};
+      if (typeof appData !== 'undefined' && Array.isArray(appData.books)) {
+        appData.books.forEach(b => {
+          if (window.ivTempPrices[b.id] !== undefined) {
+            savedOrigPrices[b.id] = b.price;
+            b.price = Number(window.ivTempPrices[b.id]);
+          }
+        });
+      }
+
+      const res = origSavePr.apply(this, arguments);
+
+      // సేవ్ అయిన వెంటనే ఒరిజినల్ రేటును తిరిగి యథాతథంగా పెట్టడం
+      if (typeof appData !== 'undefined' && Array.isArray(appData.books)) {
+        Object.keys(savedOrigPrices).forEach(id => {
+          const bk = appData.books.find(x => x.id === id);
+          if (bk) bk.price = savedOrigPrices[id];
+        });
+        if (typeof saveLocalData === 'function') saveLocalData(false);
+        if (typeof refreshAllUI === 'function') refreshAllUI();
+      }
+      window.ivTempPrices = {};
+      activeRateBookId = null;
+      return res;
+    };
+    window.savePracharam._ivTempExact = true;
+  }
+})();
+</script>
