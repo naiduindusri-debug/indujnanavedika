@@ -3827,3 +3827,46 @@ window.IV_BOOKS_PART1 = [
   document.addEventListener('click', () => setTimeout(cleanSwapBarOnly, 80));
 })();
 </script>
+<script>
+(function() {
+  function replaceBigBoxWithSimpleSwapBtn() {
+    // 1. స్క్రీన్‌షాట్‌లో ఉన్న పెద్ద 'నేటి ప్రచార నమోదులు' కార్డును పూర్తిగా మాయం చేయడం
+    document.querySelectorAll('#page-pracharam .card').forEach(card => {
+      if ((card.textContent || '').includes('నేటి ప్రచార నమోదులు')) {
+        card.style.setProperty('display', 'none', 'important');
+      }
+    });
+
+    // 2. దాని స్థానంలో సన్నని '🔄 గ్రంథము మార్చు' బటన్ చూపించడం (రాత్రి 12 దాటితే దానంతట అదే మాయమవుతుంది)
+    const todayStr = getTodayISO();
+    const todayEntries = (appData.pracharam || []).filter(p => p.date === todayStr);
+
+    let bar = document.getElementById('iv-simple-swap-bar');
+    const mainCard = document.querySelector('#page-pracharam .main-pr-card') || document.querySelector('#page-pracharam .card');
+    if (!bar && mainCard) {
+      bar = document.createElement('div');
+      bar.id = 'iv-simple-swap-bar';
+      bar.style.marginBottom = '12px';
+      mainCard.insertAdjacentElement('afterend', bar);
+    }
+    if (!bar) return;
+
+    if (!todayEntries.length) {
+      bar.style.display = 'none';
+      return;
+    }
+
+    bar.style.display = 'block';
+    bar.innerHTML = `
+      <button type="button" onclick="openSimpleSwapModal()"
+        style="width:100%;padding:11px 14px;border-radius:11px;border:2px solid #F59E0B;background:linear-gradient(135deg,#FFFBEB,#FEF3C7);color:#92400E;font-size:14.5px;font-weight:900;display:flex;align-items:center;justify-content:space-between;cursor:pointer;box-shadow:0 3px 8px rgba(245,158,11,0.18);">
+        <span>🔄 గ్రంథము మార్చు</span>
+        <span style="background:#D97706;color:#fff;padding:2px 9px;border-radius:8px;font-size:12px;">ఈరోజు: ${todayEntries.length} ఊర్లు ▸</span>
+      </button>`;
+  }
+
+  replaceBigBoxWithSimpleSwapBtn();
+  setTimeout(replaceBigBoxWithSimpleSwapBtn, 250);
+  document.addEventListener('click', () => setTimeout(replaceBigBoxWithSimpleSwapBtn, 60));
+})();
+</script>
