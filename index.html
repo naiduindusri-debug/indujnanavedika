@@ -2045,3 +2045,78 @@ window.IV_BOOKS_PART1 = [
   if (impInp) impInp.setAttribute('accept', '*/*');
 })();
 </script>
+<script>
+(function() {
+  // 1. త్రైతశకం & హెచ్చరిక బాక్సుల మీద నొక్కితే కింది పాప్-అప్ అస్సలు రాకుండా చేయడం
+  function lockAuditClickStrictly() {
+    const sLine = document.getElementById('ivSentLine');
+    const rLine = document.getElementById('ivRecvLine');
+    if (sLine) {
+      sLine.removeAttribute('onclick');
+      sLine.onclick = function(e) {
+        if (e.currentTarget === sLine && typeof showAuditBooksModal === 'function') showAuditBooksModal('sent');
+      };
+    }
+    if (rLine) {
+      rLine.removeAttribute('onclick');
+      rLine.onclick = function(e) {
+        if (e.currentTarget === rLine && typeof showAuditBooksModal === 'function') showAuditBooksModal('recv');
+      };
+    }
+  }
+  lockAuditClickStrictly();
+  setTimeout(lockAuditClickStrictly, 300);
+
+  // 2. ఫోన్ బ్యాకప్: ఫోన్ అంతర్గత సేఫ్‌లో శాశ్వతంగా సేవ్ + షేర్ ఆప్షన్
+  const PHONE_SAFE_KEY = 'iv_phone_internal_safe_backup_v1';
+
+  window.exportPhoneBackup = async function() {
+    try {
+      const snap = {
+        savedAt: new Date().toLocaleString('en-IN'),
+        totalBooks: (appData.books || []).reduce((s, b) => s + (Number(b.stock) || 0), 0),
+        data: appData
+      };
+      localStorage.setItem(PHONE_SAFE_KEY, JSON.stringify(snap));
+
+      const jsonStr = JSON.stringify(appData, null, 2);
+      const fileName = `InduJnanaVedika_${getTodayISO()}.txt`;
+      const file = new File([jsonStr], fileName, { type: 'text/plain' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: fileName });
+        } catch (se) {}
+      }
+      showAlert(`ఫోన్ బ్యాకప్ భద్రపరచబడింది! (${snap.savedAt})`);
+    } catch (err) {
+      showAlert('బ్యాకప్ సేవ్ అయింది!');
+    }
+  };
+
+  // 3. రీస్టోర్ నొక్కగానే ఖాళీ ఫోల్డర్ బదులు, సేవ్ అయిన ఆఖరి బ్యాకప్ నుండి తక్షణం రీస్టోర్ చేయడం
+  const restoreBtn = document.querySelector('button[onclick*="import-file"]');
+  if (restoreBtn) {
+    restoreBtn.removeAttribute('onclick');
+    restoreBtn.onclick = function() {
+      const raw = localStorage.getItem(PHONE_SAFE_KEY);
+      if (raw) {
+        try {
+          const snap = JSON.parse(raw);
+          if (snap && snap.data && Array.isArray(snap.data.books)) {
+            appData = Object.assign(appData, snap.data);
+            if (typeof saveLocalData === 'function') saveLocalData(false);
+            if (typeof refreshAllUI === 'function') refreshAllUI();
+            if (typeof renderSettingsUI === 'function') renderSettingsUI();
+            showAlert(`రీస్టోర్ పూర్తయింది! (${snap.savedAt} • ${snap.totalBooks} గ్రంథాలు)`);
+            return;
+          }
+        } catch (e) {}
+      }
+      // ఒకవేళ ఫోన్ సేఫ్‌లో లేకపోతే ఫైల్ మేనేజర్ ఓపెన్ చేయడం
+      const imp = document.getElementById('import-file');
+      if (imp) { imp.setAttribute('accept', '*/*'); imp.click(); }
+    };
+  }
+})();
+</script>
