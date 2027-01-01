@@ -2897,3 +2897,151 @@ window.IV_BOOKS_PART1 = [
     };
   })();
   </script>
+<!-- === CLEAN ZERO-SHAKE PRACHARA MEMBERS + SLEEK CONFIRM === -->
+<div class="modal-overlay" id="iv-sleek-confirm-modal" style="z-index:99999;">
+  <div class="modal-box" style="max-width:360px;padding:0;overflow:hidden;border:2.5px solid #F59E0B;">
+    <div style="background:linear-gradient(135deg,#130D66,#1E168A);padding:12px 15px;border-bottom:3px solid #F59E0B;display:flex;align-items:center;gap:8px;">
+      <span style="font-size:20px;">⚠️</span>
+      <span id="iv-cfm-title" style="color:#FFFFFF;font-size:15.5px;font-weight:900;">నిర్ధారణ (Confirm)</span>
+    </div>
+    <div style="padding:16px 15px;background:linear-gradient(180deg,#FFFBEB 0%,#FFFFFF 100%);">
+      <div id="iv-cfm-msg" style="font-size:14px;font-weight:800;color:#1E293B;line-height:1.5;margin-bottom:16px;"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <button type="button" id="iv-cfm-cancel" class="btn btn-soft" style="padding:10px;font-size:14px;">✖ వద్దు</button>
+        <button type="button" id="iv-cfm-ok" class="btn btn-danger" style="padding:10px;font-size:14px;">✔ సరే, తొలగించు</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="iv-members-popup">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">👥 ప్రచార సభ్యుల పేర్లు</div>
+      <button type="button" class="modal-close" onclick="document.getElementById('iv-members-popup').classList.remove('open')">×</button>
+    </div>
+    <div style="background:#FFFBEB;border:1.5px solid #F59E0B;border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:12.5px;font-weight:800;color:#78350F;text-align:center;">
+      📅 తేదీ: <b id="iv-mem-date-show"></b> — 1వ పేరు టైప్ చేయగానే తర్వాతి బాక్సులు దానంతట అవే తెరుచుకుంటాయి!
+    </div>
+    <div id="iv-mem-inputs-list" style="max-height:52vh;overflow-y:auto;padding-right:2px;"></div>
+    <button type="button" class="btn btn-success" style="margin-top:10px;" onclick="ivSaveMembersNow()">✅ సభ్యుల పేర్లు సేవ్ చేయండి</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  // 1. అందమైన కస్టమ్ పాప్-అప్
+  window.showSleekConfirm = function(title, msg, okText, okBtnClass, onConfirm) {
+    const modal = document.getElementById('iv-sleek-confirm-modal');
+    if (!modal) return;
+    document.getElementById('iv-cfm-title').textContent = title || 'నిర్ధారణ';
+    document.getElementById('iv-cfm-msg').innerHTML = msg;
+    const okBtn = document.getElementById('iv-cfm-ok');
+    const canBtn = document.getElementById('iv-cfm-cancel');
+    okBtn.textContent = okText || '✔ సరే';
+    okBtn.className = 'btn ' + (okBtnClass || 'btn-danger');
+    okBtn.style.padding = '10px';
+    modal.classList.add('open');
+    canBtn.onclick = () => modal.classList.remove('open');
+    okBtn.onclick = () => {
+      modal.classList.remove('open');
+      if (typeof onConfirm === 'function') onConfirm();
+    };
+  };
+
+  window.removeSelectedPrBook = function(id) {
+    const b = (appData.books || []).find(x => x.id === id);
+    showSleekConfirm(
+      'గ్రంథం తొలగింపు',
+      `<b>"${b ? b.name : 'ఈ గ్రంథాన్ని'}"</b> జాబితా నుండి తొలగించాలా?<br><span style="color:#059669;font-size:12.5px;">(తొలగిస్తే ఈ గ్రంథాల సంఖ్య మీ స్టాక్ అకౌంట్‌లో తిరిగి జమ అవుతుంది)</span>`,
+      '✔ తొలగించు', 'btn-danger',
+      () => {
+        delete selectedPrBooks[id];
+        delete window.ivTempPrices[id];
+        updatePrSelectedSummary();
+        showAlert('గ్రంథం తొలగించబడింది — స్టాక్ అకౌంట్‌లో జమ అయింది!');
+      }
+    );
+  };
+
+  window.deletePracharamEntry = function(id) {
+    const idx = (appData.pracharam || []).findIndex(x => x.id === id);
+    if (idx === -1) return;
+    const p = appData.pracharam[idx];
+    showSleekConfirm(
+      'ప్రచార నమోదు తొలగింపు',
+      `<b>"${p.village}"</b> ప్రచార నమోదును తొలగించాలా?<br><span style="color:#059669;font-size:12.5px;">(ఇందులోని ${p.totalBooks || 0} గ్రంథాలు మీ స్టాక్ అకౌంట్‌లో తిరిగి జమ అవుతాయి)</span>`,
+      '✔ సరే, తొలగించు', 'btn-danger',
+      () => {
+        (p.items || []).forEach(it => {
+          const b = appData.books.find(x => x.id === it.bookId || x.name === it.name);
+          if (b) b.stock = Math.max(0, (Number(b.stock) || 0) + (Number(it.qty) || 0));
+        });
+        appData.pracharam.splice(idx, 1);
+        saveLocalData(true);
+        refreshAllUI();
+        showAlert('నమోదు తొలగించబడింది — గ్రంథాలు మీ అకౌంట్‌లో జమ అయ్యాయి!');
+      }
+    );
+  };
+
+  // 2. ఒక్కసారి మాత్రమే '👥 ప్రచార సభ్యుల పేర్లు' ఆకుపచ్చ బటన్ వేయడం (Zero-Shake!)
+  function createCleanMembersButtonOnce() {
+    if (document.getElementById('iv-clean-members-btn')) return;
+    const vBtn = document.querySelector('button[onclick*="openVillagesModal"]');
+    if (vBtn && vBtn.parentElement) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.id = 'iv-clean-members-btn';
+      b.className = 'btn';
+      b.style.cssText = 'background:linear-gradient(135deg,#0F766E,#059669);color:#FFFFFF;border:2px solid #A7F3D0;box-shadow:0 4px 12px rgba(5,150,105,0.28);';
+      b.innerHTML = '👥 ప్రచార సభ్యుల పేర్లు';
+      b.onclick = ivOpenMembersNow;
+      vBtn.parentElement.appendChild(b);
+    }
+  }
+
+  function addMemBox(idx, val) {
+    const list = document.getElementById('iv-mem-inputs-list');
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:8px;';
+    row.innerHTML = `<span style="min-width:26px;font-size:15px;font-weight:900;color:#B91C1C;text-align:right;">${idx}.</span><input type="text" class="form-control iv-m-inp" value="${(val || '').replace(/"/g, '&quot;')}" placeholder="సభ్యుని పేరు రాయండి...">`;
+    const inp = row.querySelector('input');
+    inp.oninput = function() {
+      const all = list.querySelectorAll('.iv-m-inp');
+      if (this === all[all.length - 1] && this.value.trim().length > 0) addMemBox(all.length + 1, '');
+    };
+    list.appendChild(row);
+  }
+
+  window.ivOpenMembersNow = function() {
+    const d = document.getElementById('pr-date')?.value || getTodayISO();
+    document.getElementById('iv-mem-date-show').textContent = formatIndDate(d);
+    appData.dailyMembers = appData.dailyMembers || {};
+    const saved = Array.isArray(appData.dailyMembers[d]) ? appData.dailyMembers[d] : [];
+    const list = document.getElementById('iv-mem-inputs-list');
+    list.innerHTML = '';
+    const total = Math.max(1, saved.length + 1);
+    for (let i = 0; i < total; i++) addMemBox(i + 1, saved[i] || '');
+    document.getElementById('iv-members-popup').classList.add('open');
+  };
+
+  window.ivSaveMembersNow = function() {
+    const d = document.getElementById('pr-date')?.value || getTodayISO();
+    const names = [];
+    document.querySelectorAll('#iv-mem-inputs-list .iv-m-inp').forEach(inp => {
+      if (inp.value.trim()) names.push(inp.value.trim());
+    });
+    appData.dailyMembers = appData.dailyMembers || {};
+    appData.dailyMembers[d] = names;
+    (appData.pracharam || []).forEach(p => { if (p.date === d) p.members = [...names]; });
+    saveLocalData(true);
+    refreshAllUI();
+    document.getElementById('iv-members-popup').classList.remove('open');
+    showAlert(`${names.length} మంది ప్రచార సభ్యుల పేర్లు సేవ్ అయ్యాయి!`);
+  };
+
+  createCleanMembersButtonOnce();
+  setTimeout(createCleanMembersButtonOnce, 300);
+})();
+</script>
