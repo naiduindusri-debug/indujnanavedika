@@ -2249,3 +2249,319 @@ window.IV_BOOKS_PART1 = [
   };
 })();
 </script>
+<!-- === SMART AUTO-FILL + DELETE CONFIRM + SAME-DAY VILLAGE MERGE + LIFETIME ELDER ACCOUNT === -->
+<script>
+(function() {
+  function normTeluguPrefix(str) {
+    return (str || '').trim().toLowerCase()
+      .replace(/[ాిీుూృౄెేైొోౌంః్]/g, '')
+      .replace(/ఖ/g,'క').replace(/ఘ/g,'గ').replace(/ఛ/g,'చ').replace(/ఝ/g,'జ')
+      .replace(/ఠ/g,'ట').replace(/ఢ/g,'డ').replace(/థ/g,'త').replace(/ధ/g,'ద')
+      .replace(/ఫ/g,'ప').replace(/భ/g,'బ').replace(/శ|ష/g,'స').replace(/ళ/g,'ల');
+  }
+
+  // 1. గ్రామం పేరు ముందు 2-3 అక్షరాలు కలిస్తే జిల్లా వరకు ఆటో-ఫిల్ (పెద్ద పేరు & ఫోన్ ఖాళీగా ఉంటాయి)
+  let autoFillLock = false;
+  window.smartAutoFillVillage = function(val) {
+    if (autoFillLock) return;
+    const raw = (val || '').trim();
+    if (raw.length < 2) return;
+    const normQ = normTeluguPrefix(raw);
+    if (normQ.length < 2) return;
+
+    const all = (appData.pracharam || []).slice().reverse();
+    let match = all.find(p => (p.village || '').trim().toLowerCase().startsWith(raw.toLowerCase()));
+    if (!match) match = all.find(p => normTeluguPrefix(p.village).startsWith(normQ));
+
+    if (match && match.village) {
+      document.getElementById('pr-panchayat').value = match.panchayat || '';
+      document.getElementById('pr-mandal').value = match.mandal || '';
+      document.getElementById('pr-district').value = match.district || '';
+
+      const vInp = document.getElementById('pr-village');
+      if (raw.length >= 3 && vInp && vInp.value.trim() !== match.village.trim()) {
+        autoFillLock = true;
+        vInp.value = match.village.trim();
+        setTimeout(() => { autoFillLock = false; }, 100);
+      }
+    }
+  };
+
+  // 2. యాప్ మొత్తంలో ఎక్కడ డిలీట్ నొక్కినా ముందు వార్నింగ్ అడగడం
+  const origRemoveBook = window.removeSelectedPrBook;
+  window.removeSelectedPrBook = function(id) {
+    if (!confirm('⚠️ ఈ గ్రంథాన్ని జాబితా నుండి తొలగించాలా?')) return;
+    if (typeof origRemoveBook === 'function') origRemoveBook(id);
+  };
+
+  const origDelPr = window.deletePracharamEntry;
+  window.deletePracharamEntry = function(id) {
+    if (!confirm('⚠️ ఈ ప్రచార నమోదును నిజంగా తొలగించాలా? (స్టాక్ తిరిగి జత అవుతుంది)')) return;
+    if (typeof origDelPr === 'function') origDelPr(id);
+  };
+
+  // 3. ఒకే రోజు + ఒకే ఊరు అయితే పదిసార్లు పడకుండా ఆ ఒక్క ఊరి పేరు మీదే డేటా అంతా కలపడం (తేదీ మారితే కొత్త ఎంట్రీ)
+  window.savePracharam = function() {
+    const date = document.getElementById('pr-date').value || getTodayISO();
+    const village = (document.getElementById('pr-village').value || '').trim();
+    const panchayat = (document.getElementById('pr-panchayat').value || '').trim();
+    const mandal = (document.getElementById('pr-mandal').value || '').trim();
+    const district = (document.getElementById('pr-district').value || '').trim();
+    const elder = (document.getElementById('pr-elder').value || '').trim();
+    const phone = (document.getElementById('pr-phone').value || '').trim();
+    const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+    if (!village) return showAlert('గ్రామం పేరు తప్పనిసరిగా రాయండి!', 'error');
+
+    const newItems = [];
+    let addBooks = 0, addAmount = 0;
+
+    Object.keys(selectedPrBooks || {}).forEach(id => {
+      const qty = Number(selectedPrBooks[id]) || 0;
+      const b = appData.books.find(x => x.id === id);
+      if (b && qty > 0) {
+        const effPrice = (window.ivTempPrices[id] !== undefined) ? Number(window.ivTempPrices[id]) : (Number(b.price) || 0);
+        const amt = qty * effPrice;
+        newItems.push({ bookId: b.id, name: b.name, qty, price: effPrice, amount: amt, elder, phone, time: nowTime });
+        addBooks += qty;
+        addAmount += amt;
+        b.stock = Math.max(0, (Number(b.stock) || 0) - qty);
+      }
+    });
+
+    // ఇదే తేదీన ఇదే గ్రామం ఆల్రెడీ నమోదై ఉందా?
+    const existing = (appData.pracharam || []).find(p =>
+      p.date === date && (p.village || '').trim().toLowerCase() === village.toLowerCase()
+    );
+
+    if (existing) {
+      existing.items = (existing.items || []).concat(newItems);
+      existing.totalBooks = (Number(existing.totalBooks) || 0) + addBooks;
+      existing.totalAmount = (Number(existing.totalAmount) || 0) + addAmount;
+      if (panchayat) existing.panchayat = panchayat;
+      if (mandal) existing.mandal = mandal;
+      if (district) existing.district = district;
+      if (elder) {
+        existing.elder = existing.elder && !existing.elder.includes(elder) ? `${existing.elder}, ${elder}` : elder;
+      }
+      if (phone) {
+        existing.phone = existing.phone && !existing.phone.includes(phone) ? `${existing.phone}, ${phone}` : phone;
+      }
+      existing.time = nowTime;
+    } else {
+      appData.pracharam.push({
+        id: 'pr_' + Date.now(), date, time: nowTime, village, panchayat, mandal, district, elder, phone,
+        items: newItems, totalBooks: addBooks, totalAmount: addAmount
+      });
+    }
+
+    selectedPrBooks = {};
+    window.ivTempPrices = {};
+    activeRateBookId = null;
+
+    ['pr-village', 'pr-panchayat', 'pr-mandal', 'pr-district', 'pr-elder', 'pr-phone'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+
+    updatePrSelectedSummary();
+    saveLocalData(true);
+    refreshAllUI();
+    showAlert(existing ? `"${village}" నేటి నమోదులో అదనపు గ్రంథాలు కలిశాయి!` : 'గ్రామ ప్రచార వివరాలు సేవ్ అయ్యాయి!');
+  };
+    // 4. గ్రామ పెద్దల ఫోన్ నంబర్స్: ఆ ఒక్క వ్యక్తికి మాత్రమే లాక్ (ఎరుపు బాక్స్) / అన్‌లాక్ + జీవితకాల చరిత్ర
+    let openElderKey = null;
+    const LOCKED_ELDERS_KEY = 'iv_locked_elders_map_v2';
+
+    function getLockedElders() {
+      try { return JSON.parse(localStorage.getItem(LOCKED_ELDERS_KEY) || '{}'); } catch (e) { return {}; }
+    }
+
+    window.toggleElderLock = function(e, key, label) {
+      if (e) e.stopPropagation();
+      const map = getLockedElders();
+      if (map[key]) {
+        // లాక్ తీసేటప్పుడు ఎలాంటి పాప్-అప్ లేకుండా నేరుగా ఓపెన్ అవ్వడం
+        delete map[key];
+        localStorage.setItem(LOCKED_ELDERS_KEY, JSON.stringify(map));
+        window.renderEldersList();
+        showAlert(`🔓 "${label}" అన్‌లాక్ చేయబడ్డారు!`);
+      } else {
+        // లాక్ వేసేటప్పుడు మాత్రమే పాప్-అప్ అడగడం
+        if (!confirm(`🔒 "${label}" బాక్స్‌కు లాక్ వేయాలా?`)) return;
+        map[key] = true;
+        localStorage.setItem(LOCKED_ELDERS_KEY, JSON.stringify(map));
+        window.renderEldersList();
+        showAlert(`🔒 "${label}" లాక్ చేయబడ్డారు!`, 'error');
+      }
+    };
+
+    window.toggleElderAccordion = function(key) {
+      openElderKey = (openElderKey === key) ? null : key;
+      document.querySelectorAll('#elders-list .iv-elder-card').forEach(card => {
+        const isOpen = (card.getAttribute('data-ekey') === openElderKey);
+        const body = card.querySelector('.iv-elder-body');
+        const arrow = card.querySelector('.iv-elder-arrow');
+        if (body) body.style.display = isOpen ? 'block' : 'none';
+        if (arrow) arrow.textContent = isOpen ? '▲' : '▼';
+      });
+    };
+
+    window.renderEldersList = function() {
+      const q = (document.getElementById('elder-search')?.value || '').trim().toLowerCase();
+      const lockedMap = getLockedElders();
+      const accounts = {};
+
+      function getOrCreateElder(name, phone, village, panchayat, mandal, district) {
+        const cleanPhone = (phone || '').replace(/\D/g, '').slice(-10);
+        const cleanName = (name || '').trim();
+        if (!cleanName && !cleanPhone) return null;
+        const key = cleanPhone ? ('ph_' + cleanPhone) : ('nm_' + cleanName.toLowerCase());
+        if (!accounts[key]) {
+          accounts[key] = {
+            key,
+            name: cleanName || 'పెద్ద పేరు లేదు',
+            phone: cleanPhone || phone || '',
+            village: village || '',
+            panchayat: panchayat || '',
+            mandal: mandal || '',
+            district: district || '',
+            history: [],
+            totalBooks: 0,
+            totalAmount: 0
+          };
+        } else {
+          if (cleanName && accounts[key].name === 'పెద్ద పేరు లేదు') accounts[key].name = cleanName;
+          if (village && !accounts[key].village) accounts[key].village = village;
+          if (panchayat && !accounts[key].panchayat) accounts[key].panchayat = panchayat;
+          if (mandal && !accounts[key].mandal) accounts[key].mandal = mandal;
+          if (district && !accounts[key].district) accounts[key].district = district;
+        }
+        return accounts[key];
+      }
+      (appData.pracharam || []).forEach(p => {
+        const items = Array.isArray(p.items) ? p.items : [];
+        const hasItemLevelElders = items.some(it => (it.elder && it.elder.trim()) || (it.phone && it.phone.trim()));
+
+        if (hasItemLevelElders) {
+          const grouped = {};
+          items.forEach(it => {
+            const eName = (it.elder || p.elder || '').trim();
+            const ePhone = (it.phone || p.phone || '').trim();
+            const eTime = it.time || p.time || '';
+            const subKey = `${eName}_${ePhone}_${eTime}`;
+            if (!grouped[subKey]) grouped[subKey] = { eName, ePhone, eTime, books: [], qty: 0, amt: 0 };
+            grouped[subKey].books.push(it);
+            grouped[subKey].qty += Number(it.qty) || 0;
+            grouped[subKey].amt += Number(it.amount) || 0;
+          });
+
+          Object.values(grouped).forEach(grp => {
+            const acc = getOrCreateElder(grp.eName, grp.ePhone, p.village, p.panchayat, p.mandal, p.district);
+            if (acc) {
+              acc.history.push({
+                date: p.date, year: (p.date || '').split('-')[0] || '', time: grp.eTime,
+                village: p.village, panchayat: p.panchayat, mandal: p.mandal, district: p.district,
+                books: grp.books, qty: grp.qty, amt: grp.amt
+              });
+              acc.totalBooks += grp.qty;
+              acc.totalAmount += grp.amt;
+            }
+          });
+        } else {
+          const acc = getOrCreateElder(p.elder, p.phone, p.village, p.panchayat, p.mandal, p.district);
+          if (acc) {
+            const qty = Number(p.totalBooks) || 0;
+            const amt = Number(p.totalAmount) || 0;
+            acc.history.push({
+              date: p.date, year: (p.date || '').split('-')[0] || '', time: p.time || '',
+              village: p.village, panchayat: p.panchayat, mandal: p.mandal, district: p.district,
+              books: items, qty, amt
+            });
+            acc.totalBooks += qty;
+            acc.totalAmount += amt;
+          }
+        }
+      });
+
+      const list = Object.values(accounts).filter(acc =>
+        !q || acc.name.toLowerCase().includes(q) || acc.phone.includes(q) ||
+        acc.village.toLowerCase().includes(q) || acc.mandal.toLowerCase().includes(q)
+      );
+
+      const box = document.getElementById('elders-list');
+      if (!box) return;
+      if (!list.length) {
+        box.innerHTML = `<div style="text-align:center;color:#475569;padding:22px;font-weight:800;">గ్రామ పెద్దల వివరాలు లేవు.</div>`;
+        return;
+      }
+      box.innerHTML = list.map((acc, idx) => {
+        const isOpen = (openElderKey === acc.key);
+        const isLocked = !!lockedMap[acc.key];
+        const safeLabel = (acc.name || acc.phone).replace(/'/g, "\\'");
+
+        const cardBorder = isLocked ? '#DC2626' : '#3B82F6';
+        const headerBg = isLocked
+          ? 'linear-gradient(135deg, #FEE2E2, #FEF2F2)'
+          : 'linear-gradient(135deg, #EFF6FF, #FFFFFF)';
+        const bodyBg = isLocked ? '#FEF2F2' : '#FFFFFF';
+
+        const histHtml = acc.history.slice().reverse().map(h => {
+          const booksList = (h.books || []).map(b =>
+            `<div style="font-size:12px;font-weight:800;color:#1E293B;padding:2px 0 2px 10px;">• ${b.name} — <span style="color:#1D4ED8;">${b.qty}</span> × <span style="color:#059669;">₹${b.price}</span> = <b>₹${b.amount}</b></div>`
+          ).join('');
+
+          return `
+            <div style="background:#FFFFFF;border:1.5px solid #CBD5E1;border-radius:10px;padding:9px 10px;margin-bottom:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:900;color:#1E1B4B;border-bottom:1px dashed #CBD5E1;padding-bottom:5px;margin-bottom:5px;">
+                <span>📅 ${formatIndDate(h.date)} (${h.year}) ${h.time ? '• ⏰ ' + h.time : ''}</span>
+                <span style="color:#059669;">${h.qty} గ్రంథాలు • ₹${h.amt}</span>
+              </div>
+              <div style="font-size:12px;font-weight:800;color:#475569;margin-bottom:5px;">
+                📍 గ్రామం: <b>${h.village || '-'}</b> | పంచాయతీ: <b>${h.panchayat || '-'}</b> | మండలం: <b>${h.mandal || '-'}</b> | జిల్లా: <b>${h.district || '-'}</b>
+              </div>
+              ${booksList || '<div style="font-size:12px;color:#64748B;">గ్రంథాల వివరాలు లేవు</div>'}
+            </div>`;
+        }).join('');
+
+        return `
+          <div class="iv-elder-card" data-ekey="${acc.key}" style="background:${bodyBg};border:2.5px solid ${cardBorder};border-radius:12px;margin-bottom:10px;overflow:hidden;box-shadow:0 3px 8px rgba(0,0,0,0.08);">
+            <div onclick="toggleElderAccordion('${acc.key}')" style="padding:11px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;background:${headerBg};">
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:15px;font-weight:900;color:${isLocked ? '#991B1B' : '#1E1B4B'};">
+                  ${idx + 1}. ${isLocked ? '🔒' : '👤'} ${acc.name}
+                </div>
+                <div style="font-size:13.5px;font-weight:800;color:${isLocked ? '#DC2626' : '#059669'};margin-top:2px;">
+                  📞 ${acc.phone || 'నంబర్ లేదు'} ${isLocked ? '<span style="background:#DC2626;color:#fff;padding:1px 6px;border-radius:6px;font-size:11px;margin-left:4px;">లాక్</span>' : ''}
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                ${acc.phone && !isLocked ? `
+                  <a href="tel:${acc.phone}" onclick="event.stopPropagation()" style="background:#1D4ED8;color:#fff;padding:6px 9px;border-radius:8px;font-size:12px;font-weight:900;text-decoration:none;">📞</a>
+                  <a href="https://wa.me/91${acc.phone.slice(-10)}" target="_blank" onclick="event.stopPropagation()" style="background:#059669;color:#fff;padding:6px 9px;border-radius:8px;font-size:12px;font-weight:900;text-decoration:none;">💬</a>
+                ` : ''}
+                ${acc.phone && isLocked ? `
+                  <span style="background:#FCA5A5;color:#7F1D1D;padding:6px 9px;border-radius:8px;font-size:12px;font-weight:900;">🚫</span>
+                ` : ''}
+                <span class="iv-elder-arrow" style="font-size:13px;font-weight:900;color:${isLocked ? '#991B1B' : '#1E3A8A'};padding-left:4px;">${isOpen ? '▲' : '▼'}</span>
+              </div>
+            </div>
+
+            <div class="iv-elder-body" style="display:${isOpen ? 'block' : 'none'};padding:11px 12px;border-top:1.5px solid ${cardBorder};background:${bodyBg};">
+              <div style="background:#FFFBEB;border:1.5px solid #F59E0B;border-radius:9px;padding:8px 10px;margin-bottom:9px;font-size:12.5px;font-weight:800;color:#78350F;line-height:1.5;">
+                <div>🏡 ఊరు: <b>${acc.village || '-'}</b> • పంచాయతీ: <b>${acc.panchayat || '-'}</b></div>
+                <div>🗺️ మండలం: <b>${acc.mandal || '-'}</b> • జిల్లా: <b>${acc.district || '-'}</b></div>
+                <div style="margin-top:3px;color:#15803D;">📊 జీవితకాల మొత్తం: <b>${acc.totalBooks} గ్రంథాలు</b> • విలువ: <b>₹${acc.totalAmount}</b></div>
+              </div>
+              <div style="font-size:12.5px;font-weight:900;color:#1E3A8A;margin-bottom:6px;">📜 తీసుకున్న గ్రంథాల పూర్తి చరిత్ర:</div>
+              ${histHtml}
+              <button type="button" onclick="toggleElderLock(event, '${acc.key}', '${safeLabel}')"
+                style="width:100%;margin-top:6px;padding:10px;border-radius:9px;border:none;background:${isLocked ? '#059669' : '#DC2626'};color:#FFFFFF;font-size:13.5px;font-weight:900;cursor:pointer;">
+                ${isLocked ? '🔓 అన్‌బ్లాక్ (లాక్ తీయండి)' : '🔒 లాక్ వేయండి'}
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+    };
+  })();
+  </script>
