@@ -1879,3 +1879,56 @@ window.IV_BOOKS_PART1 = [
   renderSettingsUI();
 })();
 </script>
+<script>
+(function() {
+  const MY_PHONE_KEY = 'iv_my_saved_phone_uid';
+
+  function fixSettingsLayoutNow() {
+    const btn = document.getElementById('ivMasterBtn');
+    const uInp = document.getElementById('set-user-id');
+    const dataArea = document.getElementById('ivDataArea');
+    if (!btn || !uInp || !dataArea) return;
+
+    const codeRow = uInp.parentElement;
+    if (codeRow && !codeRow.contains(btn)) {
+      btn.style.flexShrink = '0';
+      btn.style.height = '38px';
+      codeRow.appendChild(btn);
+    }
+    dataArea.classList.remove('locked');
+    const btnsWrap = dataArea.querySelector('.btn-stack');
+    if (btnsWrap && !btnsWrap.id) {
+      btnsWrap.id = 'ivCloudBtnsWrap';
+      btnsWrap.classList.add('iv-blur-area');
+      if (uInp.disabled) btnsWrap.classList.add('locked');
+    }
+    const saved = localStorage.getItem(MY_PHONE_KEY);
+    if (saved && uInp.disabled && uInp.value !== saved) uInp.value = saved;
+  }
+
+  document.addEventListener('focusin', e => {
+    if ((e.target.tagName === 'INPUT' && e.target.type !== 'date' && e.target.type !== 'file') || e.target.tagName === 'TEXTAREA') {
+      document.body.classList.add('kb-open');
+    }
+  });
+  document.addEventListener('focusout', () => setTimeout(() => document.body.classList.remove('kb-open'), 150));
+
+  document.addEventListener('click', e => {
+    if (e.target.closest('#ivMasterBtn')) {
+      setTimeout(() => {
+        const uInp = document.getElementById('set-user-id');
+        const btnsWrap = document.getElementById('ivCloudBtnsWrap');
+        if (uInp && !uInp.disabled) {
+          if (btnsWrap) btnsWrap.classList.remove('locked');
+        } else if (uInp && uInp.disabled) {
+          if (btnsWrap) btnsWrap.classList.add('locked');
+          if (uInp.value.trim()) localStorage.setItem(MY_PHONE_KEY, uInp.value.trim());
+        }
+      }, 30);
+    }
+    setTimeout(fixSettingsLayoutNow, 60);
+  });
+
+  setTimeout(fixSettingsLayoutNow, 300);
+})();
+</script>
