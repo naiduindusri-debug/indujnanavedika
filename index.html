@@ -4802,4 +4802,25 @@ window.IV_BOOKS_PART1 = [
   });
 })();
 </script>
+<script>
+(function() {
+  const origOpenEdit = window.openEditBookModal;
+  window.openEditBookModal = function() {
+    if (typeof origOpenEdit === 'function') origOpenEdit.apply(this, arguments);
+    setTimeout(() => {
+      const openBox = document.querySelector('.modal-overlay.open .modal-box');
+      if (!openBox) return;
+      const inputs = openBox.querySelectorAll('input');
+      // 0: పేరు, 1: ధర, 2: నిల్వ స్టాక్, 3: ముద్రణ సంవత్సరం, 4: పేజీలు
+      if (inputs.length >= 5) {
+        inputs[3].parentElement.style.display = 'none';
+        inputs[4].parentElement.style.display = 'none';
+        if (inputs[3].parentElement.parentElement && inputs[3].parentElement.parentElement !== openBox) {
+          inputs[3].parentElement.parentElement.style.display = 'none';
+        }
+      }
+    }, 10);
+  };
+})();
+</script>
 
