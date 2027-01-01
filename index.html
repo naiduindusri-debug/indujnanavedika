@@ -4666,3 +4666,44 @@ window.IV_BOOKS_PART1 = [
   };
 })();
 </script>
+<script>
+(function() {
+  // 1. కీబోర్డ్ Backspace నొక్కినప్పుడు ఆటో-ఫిల్ అస్సలు అడ్డుపడకుండా ఆపడం
+  const vInp = document.getElementById('pr-village');
+  if (vInp) {
+    vInp.removeAttribute('oninput');
+    vInp.addEventListener('input', function(e) {
+      const itype = (e && e.inputType) || '';
+      if (itype.startsWith('delete')) return; // చెరిపేస్తున్నప్పుడు ఆటో-ఫిల్ ఆపు
+      if (typeof window.smartAutoFillVillage === 'function') {
+        window.smartAutoFillVillage(this.value);
+      }
+    });
+  }
+
+  // 2. ప్రతి టైపింగ్ బాక్స్ కుడివైపున ఒక్క క్లిక్‌తో చెరిపేసే '✖' క్లియర్ బటన్ అమర్చడం
+  ['pr-village', 'pr-panchayat', 'pr-mandal', 'pr-district', 'pr-elder', 'pr-phone'].forEach(id => {
+    const inp = document.getElementById(id);
+    if (!inp || inp.dataset.hasClearX) return;
+    inp.dataset.hasClearX = '1';
+
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:relative;display:flex;align-items:center;width:100%;';
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+    inp.style.paddingRight = '36px';
+
+    const xBtn = document.createElement('button');
+    xBtn.type = 'button';
+    xBtn.innerHTML = '✖';
+    xBtn.style.cssText = 'position:absolute;right:8px;width:24px;height:24px;border-radius:50%;border:none;background:#FEE2E2;color:#DC2626;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:5;';
+    xBtn.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      inp.value = '';
+      inp.focus();
+    };
+    wrap.appendChild(xBtn);
+  });
+})();
+</script>
