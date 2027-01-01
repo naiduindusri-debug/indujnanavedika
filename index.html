@@ -3055,3 +3055,25 @@ window.IV_BOOKS_PART1 = [
   setInterval(cleanDupMembersBtn, 500);
 })();
 </script>
+<script>
+(function() {
+  function keepOnlyWorkingMembersBtn() {
+    const allBtns = Array.from(document.querySelectorAll('#page-pracharam button'))
+      .filter(b => (b.textContent || '').includes('ప్రచార సభ్యుల పేర్లు'));
+    if (allBtns.length > 1) {
+      for (let i = 0; i < allBtns.length - 1; i++) {
+        allBtns[i].remove();
+      }
+    }
+    const lastBtn = allBtns[allBtns.length - 1];
+    if (lastBtn) {
+      lastBtn.style.setProperty('background', 'linear-gradient(135deg, #0F766E, #059669)', 'important');
+      lastBtn.style.setProperty('color', '#FFFFFF', 'important');
+      lastBtn.style.setProperty('border', '2px solid #A7F3D0', 'important');
+      lastBtn.style.setProperty('margin-top', '0', 'important');
+    }
+  }
+  keepOnlyWorkingMembersBtn();
+  setInterval(keepOnlyWorkingMembersBtn, 400);
+})();
+</script>
