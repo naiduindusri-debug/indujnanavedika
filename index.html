@@ -4931,3 +4931,59 @@ window.IV_BOOKS_PART1 = [
   document.addEventListener('click', () => setTimeout(patchAllBookCards, 40));
 })();
 </script>
+<script>
+(function() {
+  function fixAll100BooksCardsNow() {
+    const allBooks = Array.isArray(appData.books) ? appData.books : [];
+    // గ్రంథాల ట్యాబ్ లోని ప్రతి గ్రంథం కార్డును పట్టుకోవడం
+    const container = document.getElementById('books-list') || document.getElementById('page-books');
+    if (!container) return;
+
+    const cards = Array.from(container.children).filter(el => el.querySelector('button'));
+    cards.forEach(card => {
+      // కార్డు లోని ఏ మూలనైనా '1. ', '2. ' నంబర్ ఉంటే దాన్ని పట్టుకోవడం
+      const match = (card.innerText || '').match(/(?:^|\n)\s*(\d+)\.\s+/);
+      if (!match) return;
+      const num = Number(match[1]);
+      const b = allBooks[num - 1];
+      if (!b) return;
+
+      const btns = Array.from(card.querySelectorAll('button'));
+      btns.forEach(btn => {
+        const label = (btn.innerText || btn.textContent || '').trim();
+        const oc = btn.getAttribute('onclick') || '';
+
+        // 1. '+ స్టాక్' బటన్‌ను '± స్టాక్' (కలపడం + తగ్గించడం) విండోకు కలపడం
+        if (label.includes('స్టాక్')) {
+          btn.textContent = '± స్టాక్';
+          btn.removeAttribute('onclick');
+          btn.onclick = function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof openBulkStockModal === 'function') openBulkStockModal(b.id);
+          };
+        }
+        // 2. '₹ ధర' కాకుండా, '± స్టాక్' కాకుండా మిగిలిన 3వ బటన్ (పెన్సిల్ ఎడిట్ బటన్) పట్టుకోవడం!
+        else if (!label.includes('ధర') && !oc.includes('Price')) {
+          if (num <= 100) {
+            btn.style.setProperty('display', 'none', 'important');
+          } else {
+            btn.innerHTML = '🗑️';
+            btn.style.cssText = 'background:#FEE2E2 !important;color:#DC2626 !important;border:1.5px solid #FCA5A5 !important;border-radius:8px;padding:6px 10px;font-weight:900;cursor:pointer;';
+            btn.removeAttribute('onclick');
+            btn.onclick = function(e) {
+              e.preventDefault();
+              e.stopPropagation();
+              if (typeof deleteCustomAddedBook === 'function') deleteCustomAddedBook(b.id);
+            };
+          }
+        }
+      });
+    });
+  }
+
+  fixAll100BooksCardsNow();
+  setTimeout(fixAll100BooksCardsNow, 250);
+  document.addEventListener('click', () => setTimeout(fixAll100BooksCardsNow, 40));
+})();
+</script>
