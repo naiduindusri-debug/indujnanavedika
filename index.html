@@ -4987,3 +4987,20 @@ window.IV_BOOKS_PART1 = [
   document.addEventListener('click', () => setTimeout(fixAll100BooksCardsNow, 40));
 })();
 </script>
+<!-- === ± స్టాక్ బాక్స్‌లో ప్లస్, మైనస్ బటన్లు ఒకదాని కింద ఒకటి పెద్ద సైజులో === -->
+<style>
+  #iv-bulk-stock-modal .modal-box > div:last-child > div:last-child {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 13px !important;
+    margin-top: 6px !important;
+  }
+  #iv-bulk-stock-modal .modal-box > div:last-child > div:last-child button {
+    width: 100% !important;
+    padding: 13px 16px !important;
+    font-size: 16px !important;
+    font-weight: 900 !important;
+    border-radius: 11px !important;
+    letter-spacing: 0.3px !important;
+  }
+</style>
