@@ -5052,3 +5052,143 @@ window.IV_BOOKS_PART1 = [
   obs.observe(document.body || document.documentElement, { childList: true, subtree: true });
 })();
 </script>
+<!-- === CLEAN SIMPLE ARCH HEADER: 2 LIGHT-RED FLOWERS + BROAD RAY DIYAS === -->
+<style>
+  @keyframes ivDiyaRaysGlow {
+    0%, 100% { opacity: 0.78; transform: scale(0.95); }
+    50% { opacity: 1; transform: scale(1.06); }
+  }
+  .iv-diya-rays {
+    transform-origin: 32px 17px;
+    animation: ivDiyaRaysGlow 1.5s ease-in-out infinite;
+  }
+
+  /* 1. అర్థ చంద్రాకార నీలం హెడర్ */
+  header.app-header {
+    position: relative !important;
+    border-bottom-left-radius: 50% 34px !important;
+    border-bottom-right-radius: 50% 34px !important;
+    padding-top: 7px !important;
+    padding-bottom: 14px !important;
+    margin-bottom: 0 !important;
+    box-shadow: 0 5px 14px rgba(19, 13, 102, 0.25) !important;
+    overflow: hidden !important;
+  }
+
+  header.app-header .header-row {
+    align-items: center !important;
+    padding: 0 4px !important;
+    gap: 4px !important;
+  }
+
+  /* దీపాల బాక్స్ వెడల్పు కొలతకు తగ్గట్టు సర్దుబాటు (అక్షరాలకు పూర్తి స్థలం ఉండేలా) */
+  header.app-header .lamp-box {
+    width: 44px !important;
+    height: 52px !important;
+  }
+
+  /* స్వామి వారి పేరు అక్షరాలు విరిగిపోకుండా కొలత */
+  header.app-header .header-bless {
+    font-size: 10px !important;
+    line-height: 1.45 !important;
+    white-space: nowrap !important;
+  }
+
+  /* 2. హెడర్ కింద ఖాళీ స్థలంలోకి దిగిన 'డేటా భద్రపరచబడింది' చిన్న పిల్ బటన్ */
+  #cloud-sync-badge {
+    display: table !important;
+    width: auto !important;
+    max-width: 170px !important;
+    margin: 7px auto 5px auto !important;
+    padding: 2px 12px !important;
+    font-size: 10.5px !important;
+    line-height: 1.25 !important;
+    min-height: 19px !important;
+    border-radius: 999px !important;
+    box-shadow: 0 1px 4px rgba(5, 150, 105, 0.14) !important;
+  }
+</style>
+
+<script>
+(function() {
+  function applyCleanSimpleHeader() {
+    const hdr = document.querySelector('header.app-header');
+    const badge = document.getElementById('cloud-sync-badge');
+
+    // A. 'డేటా భద్రపరచబడింది' పట్టీని హెడర్ బయట కిందికి దింపడం
+    if (hdr && badge && badge.parentElement === hdr) {
+      hdr.insertAdjacentElement('afterend', badge);
+    }
+
+    // B. అక్షరాలు విరిగిపోకుండా: 1వ లైన్‌లో రెండు లేత ఎరుపు పువ్వులు + 2వ లైన్‌లో మిగిలిన పేరు
+    const blessEl = document.querySelector('.header-bless');
+    if (blessEl && !blessEl.dataset.ivCleanSimpleDone) {
+      blessEl.dataset.ivCleanSimpleDone = '1';
+      const lightRedFlower = '<svg width="12" height="12" viewBox="0 0 24 24" xmlns="http://w3.org" style="display:inline-block;vertical-align:middle;"><circle cx="12" cy="5.5" r="4.3" fill="#FF6B6B"/><circle cx="18.2" cy="10" r="4.3" fill="#FF5252"/><circle cx="15.8" cy="17.2" r="4.3" fill="#FF6B6B"/><circle cx="8.2" cy="17.2" r="4.3" fill="#FF5252"/><circle cx="5.8" cy="10" r="4.3" fill="#FF6B6B"/><circle cx="12" cy="12" r="3" fill="#FEF08A"/></svg>';
+
+      const raw = (blessEl.textContent || '').trim();
+      if (raw.includes('ప్రబోధానంద')) {
+        const parts = raw.split('ప్రబోధానంద');
+        const line1 = `${lightRedFlower}&nbsp;<span>${parts[0].trim()} ప్రబోధానంద</span>&nbsp;${lightRedFlower}`;
+        const line2 = `<div style="margin-top:1px;">${parts.slice(1).join('ప్రబోధానంద').trim()}</div>`;
+        blessEl.innerHTML = line1 + line2;
+      } else {
+        blessEl.innerHTML = `${lightRedFlower}&nbsp;<span>${raw}</span>&nbsp;${lightRedFlower}`;
+      }
+    }
+
+    // C. పొడవుగా కాకుండా: వెడల్పాటి ఇత్తడి ప్రమిద + పొట్టి పీఠం + కిరణాల వెలుగుతో జ్యోతులు
+    const broadRayDiyaSvg = `
+      <svg width="44" height="50" viewBox="0 0 64 72" fill="none" xmlns="http://w3.org" style="display:block;margin:auto;">
+        <defs>
+          <linearGradient id="ivDiyaBrass" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#B45309"/>
+            <stop offset="35%" stop-color="#FDE047"/>
+            <stop offset="68%" stop-color="#F59E0B"/>
+            <stop offset="100%" stop-color="#78350F"/>
+          </linearGradient>
+          <radialGradient id="ivDiyaHalo" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="45%" stop-color="#FEF08A"/>
+            <stop offset="85%" stop-color="#F59E0B" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#EA580C" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+
+        <!-- జ్యోతి చుట్టూ వెలిగే బంగారు కాంతి కిరణాలు -->
+        <g class="iv-diya-rays">
+          <circle cx="32" cy="17" r="14" fill="url(#ivDiyaHalo)"/>
+          <line x1="32" y1="1" x2="32" y2="5.5" stroke="#FEF08A" stroke-width="1.8" stroke-linecap="round"/>
+          <line x1="20" y1="5" x2="23.5" y2="8.5" stroke="#FDE047" stroke-width="1.7" stroke-linecap="round"/>
+          <line x1="44" y1="5" x2="40.5" y2="8.5" stroke="#FDE047" stroke-width="1.7" stroke-linecap="round"/>
+          <line x1="15" y1="15" x2="19.5" y2="15.5" stroke="#FDE047" stroke-width="1.7" stroke-linecap="round"/>
+          <line x1="49" y1="15" x2="44.5" y2="15.5" stroke="#FDE047" stroke-width="1.7" stroke-linecap="round"/>
+          <line x1="18" y1="24" x2="22" y2="21.5" stroke="#F59E0B" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="46" y1="24" x2="42" y2="21.5" stroke="#F59E0B" stroke-width="1.5" stroke-linecap="round"/>
+        </g>
+
+        <!-- స్థిరంగా వెలిగే జ్యోతి (ఒత్తు) -->
+        <path d="M32 7 C36 13, 36.8 18, 32 22.5 C27.2 18, 28 13, 32 7 Z" fill="#FEF08A"/>
+        <path d="M32 11 C34 14.5, 34.4 17.5, 32 20.5 C29.6 17.5, 30 14.5, 32 11 Z" fill="#FFFFFF"/>
+
+        <!-- వెడల్పాటి ఇత్తడి ప్రమిద (Broad Traditional Diya Bowl) -->
+        <path d="M10 25 Q32 35 54 25 L47 41 Q32 49 17 41 Z" fill="url(#ivDiyaBrass)"/>
+        <ellipse cx="32" cy="25.5" rx="21.5" ry="3.8" fill="#78350F"/>
+        <ellipse cx="32" cy="26" rx="18" ry="2.4" fill="#D97706"/>
+
+        <!-- పొట్టి, కళాత్మకమైన పీఠం (Compact Pedestal Base) -->
+        <path d="M26 44 L38 44 L40 53 L24 53 Z" fill="url(#ivDiyaBrass)"/>
+        <path d="M17 53 L47 53 L51 60 L13 60 Z" fill="url(#ivDiyaBrass)"/>
+        <rect x="11" y="60" width="42" height="4.5" rx="2.2" fill="#B45309"/>
+      </svg>`;
+
+    const lBox = document.getElementById('hdr-lamp-l');
+    const rBox = document.getElementById('hdr-lamp-r');
+    if (lBox) lBox.innerHTML = broadRayDiyaSvg;
+    if (rBox) rBox.innerHTML = broadRayDiyaSvg;
+  }
+
+  applyCleanSimpleHeader();
+  setTimeout(applyCleanSimpleHeader, 150);
+})();
+</script>
