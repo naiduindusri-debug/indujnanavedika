@@ -5057,3 +5057,55 @@ window.IV_BOOKS_PART1 = [
   document.addEventListener('click', () => setTimeout(fixAllBulkPlusMinus, 20));
 })();
 </script>
+<script>
+(function() {
+  function fixButtonsAndIcons() {
+    // 1. స్టాక్ బాక్స్‌లో బూడిద ఎమోజీ తీసేసి, మెరిసే తెలుపు (+ / -) + దూరంగా మార్చడం
+    document.querySelectorAll('button[onclick*="applyBulkStockChange(1)"]').forEach(addBtn => {
+      const wrap = addBtn.parentElement;
+      if (!wrap) return;
+      const subBtn = wrap.querySelector('button[onclick*="applyBulkStockChange(-1)"]');
+      if (!subBtn) return;
+
+      wrap.style.setProperty('display', 'flex', 'important');
+      wrap.style.setProperty('flex-direction', 'column', 'important');
+      wrap.style.setProperty('gap', '18px', 'important');
+      wrap.style.setProperty('margin-top', '12px', 'important');
+
+      addBtn.innerHTML = '<span style="color:#FFFFFF;font-size:21px;font-weight:900;margin-right:7px;">+</span> స్టాక్ కలపండి';
+      subBtn.innerHTML = '<span style="color:#FFFFFF;font-size:22px;font-weight:900;margin-right:7px;">−</span> స్టాక్ తగ్గించండి';
+
+      [addBtn, subBtn].forEach(b => {
+        b.style.setProperty('width', '100%', 'important');
+        b.style.setProperty('color', '#FFFFFF', 'important');
+        b.style.setProperty('padding', '13px 16px', 'important');
+        b.style.setProperty('font-size', '16px', 'important');
+        b.style.setProperty('font-weight', '900', 'important');
+        b.style.setProperty('border-radius', '11px', 'important');
+        b.style.setProperty('display', 'flex', 'important');
+        b.style.setProperty('align-items', 'center', 'important');
+        b.style.setProperty('justify-content', 'center', 'important');
+      });
+    });
+
+    // 2. మెయిన్ పేజీ (గ్రంథాల కార్డులు) లో '₹ ధర' మరియు '± స్టాక్' బటన్‌ల మధ్య గ్యాప్ పెంచడం
+    document.querySelectorAll('#books-list button, #page-books button').forEach(btn => {
+      const txt = (btn.innerText || '').trim();
+      if (txt.includes('స్టాక్') && !txt.includes('కలపండి') && !txt.includes('తగ్గించండి')) {
+        btn.style.setProperty('margin-left', '12px', 'important');
+        btn.style.setProperty('padding', '7px 12px', 'important');
+        if (btn.parentElement) {
+          btn.parentElement.style.setProperty('gap', '12px', 'important');
+        }
+      }
+      if (txt.includes('ధర')) {
+        btn.style.setProperty('padding', '7px 12px', 'important');
+      }
+    });
+  }
+
+  fixButtonsAndIcons();
+  setTimeout(fixButtonsAndIcons, 200);
+  document.addEventListener('click', () => setTimeout(fixButtonsAndIcons, 20));
+})();
+</script>
