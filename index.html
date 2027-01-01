@@ -13614,3 +13614,22 @@ window.IV_BOOKS_PART2 = [
   setTimeout(forceLoadBooksNow, 1000);
 })();
 </script>
+<script>
+try {
+  var _raw = localStorage.getItem('indu_jnana_vedika_v2') || localStorage.getItem('iv_books_permanent_vault');
+  var _parsed = _raw ? JSON.parse(_raw) : null;
+  var _bks = (_parsed && Array.isArray(_parsed.books)) ? _parsed.books : (Array.isArray(_parsed) ? _parsed : []);
+  if (_bks.length === 0 && window.IV_BOOKS_PART1 && window.IV_BOOKS_PART2) {
+    _bks = window.IV_BOOKS_PART1.concat(window.IV_BOOKS_PART2).map(function(b, i) {
+      return { id: 'iv_bk_' + (i + 1), name: b.name, price: 0, stock: 0, pubYear: b.year, pages: b.pages };
+    });
+  }
+  _bks.forEach(function(b) {
+    if (b && b.name) b.name = b.name.replace('ఇప్పటికీ యుగాంతము కాదు', 'ఎప్పటికీ యుగాంతము కాదు');
+  });
+  if (typeof appData !== 'undefined') appData.books = _bks;
+  if (typeof renderBooks === 'function') renderBooks();
+  if (typeof renderSelectBooksList === 'function') renderSelectBooksList();
+  if (typeof refreshAllUI === 'function') refreshAllUI();
+} catch (e) {}
+</script>
