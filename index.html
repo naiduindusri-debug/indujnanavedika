@@ -5404,3 +5404,115 @@ window.IV_BOOKS_PART1 = [
 })();
 </script>
 
+<!-- === FINAL KALASHAM WITH JOINED TUFT + 5 LEAVES + ALIGNED FLOWERS === -->
+<style>
+  header.app-header {
+    position: relative !important;
+    border-bottom-left-radius: 50% 34px !important;
+    border-bottom-right-radius: 50% 34px !important;
+    padding-top: 7px !important;
+    padding-bottom: 14px !important;
+    margin-bottom: 0 !important;
+    box-shadow: 0 5px 14px rgba(19, 13, 102, 0.25) !important;
+    overflow: hidden !important;
+  }
+
+  header.app-header .header-row {
+    align-items: center !important;
+    padding: 0 6px !important;
+  }
+
+  #cloud-sync-badge {
+    display: table !important;
+    width: auto !important;
+    max-width: 170px !important;
+    margin: 7px auto 5px auto !important;
+    padding: 2px 12px !important;
+    font-size: 10.5px !important;
+    line-height: 1.25 !important;
+    min-height: 19px !important;
+    border-radius: 999px !important;
+    box-shadow: 0 1px 4px rgba(5, 150, 105, 0.14) !important;
+  }
+</style>
+
+<script>
+(function() {
+  function renderFinalHeader() {
+    const hdr = document.querySelector('header.app-header');
+    const badge = document.getElementById('cloud-sync-badge');
+
+    if (hdr && badge && badge.parentElement === hdr) {
+      hdr.insertAdjacentElement('afterend', badge);
+    }
+
+    const blessEl = document.querySelector('.header-bless');
+    if (blessEl && !blessEl.dataset.ivFinalTuftDone) {
+      blessEl.dataset.ivFinalTuftDone = '1';
+      const redFlower = `<svg width="13" height="13" viewBox="0 0 24 24" xmlns="http://w3.org" style="display:inline-block;vertical-align:middle;"><circle cx="12" cy="5.5" r="4.3" fill="#EF4444"/><circle cx="18.2" cy="10" r="4.3" fill="#DC2626"/><circle cx="15.8" cy="17.2" r="4.3" fill="#EF4444"/><circle cx="8.2" cy="17.2" r="4.3" fill="#DC2626"/><circle cx="5.8" cy="10" r="4.3" fill="#EF4444"/><circle cx="12" cy="12" r="3" fill="#FDE047"/></svg>`;
+
+      const cleanTxt = (blessEl.textContent || '').trim();
+      if (cleanTxt.includes('ప్రబోధానంద')) {
+        blessEl.innerHTML = redFlower + '&nbsp;' + cleanTxt.replace('ప్రబోధానంద', 'ప్రబోధానంద&nbsp;' + redFlower);
+      } else {
+        blessEl.innerHTML = redFlower + '&nbsp;' + cleanTxt + '&nbsp;' + redFlower;
+      }
+    }
+
+    const kalashamSvg = `
+      <svg width="44" height="62" viewBox="0 0 68 94" fill="none" xmlns="http://w3.org" style="display:block;margin:auto;">
+        <defs>
+          <linearGradient id="ivKBrass" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#B45309"/>
+            <stop offset="35%" stop-color="#FDE047"/>
+            <stop offset="68%" stop-color="#F59E0B"/>
+            <stop offset="100%" stop-color="#78350F"/>
+          </linearGradient>
+          <linearGradient id="ivKCoconut" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#B45309"/>
+            <stop offset="55%" stop-color="#78350F"/>
+            <stop offset="100%" stop-color="#451A03"/>
+          </linearGradient>
+          <linearGradient id="ivKLeaf" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#4ADE80"/>
+            <stop offset="55%" stop-color="#16A34A"/>
+            <stop offset="100%" stop-color="#14532D"/>
+          </linearGradient>
+        </defs>
+
+        <!-- 5 పచ్చటి మామిడి ఆకులు -->
+        <path d="M24 41 C10 39, 3 31, 5 24 C13 26, 21 32, 26 40 Z" fill="url(#ivKLeaf)"/>
+        <path d="M26 39 C13 30, 9 19, 14 13 C20 17, 25 27, 28 38 Z" fill="url(#ivKLeaf)"/>
+        <path d="M29 37 C21 24, 21 12, 26 7 C30 13, 31 25, 31 36 Z" fill="url(#ivKLeaf)"/>
+        <path d="M39 37 C47 24, 47 12, 42 7 C38 13, 37 25, 37 36 Z" fill="url(#ivKLeaf)"/>
+        <path d="M44 41 C58 39, 65 31, 63 24 C55 26, 47 32, 42 40 Z" fill="url(#ivKLeaf)"/>
+
+        <!-- కొబ్బరికాయ + అతుక్కుని ఉన్న పిలక -->
+        <path d="M24 40 C22 29, 26 19, 31.5 14 C32.5 11, 32 7, 34 3 C36 7, 35.5 11, 36.5 14 C42 19, 46 29, 44 40 Z" fill="url(#ivKCoconut)"/>
+        <path d="M33 13 L33.6 6 M35 13 L34.4 6" stroke="#D97706" stroke-width="0.9" stroke-linecap="round"/>
+        <circle cx="34" cy="28" r="2.1" fill="#EF4444"/>
+
+        <!-- కలశం కంఠం & ఇత్తడి చెంబు -->
+        <rect x="21" y="39" width="26" height="4.5" rx="2.2" fill="url(#ivKBrass)"/>
+        <path d="M24 43.5 L44 43.5 L42 49 L26 49 Z" fill="#B45309"/>
+        <path d="M26 49 C14 53, 13 73, 24 81 L44 81 C55 73, 54 53, 42 49 Z" fill="url(#ivKBrass)"/>
+
+        <!-- పసుపు & కుంకుమ తిలకం -->
+        <path d="M31 58 L31 68 M37 58 L37 68 M31 68 Q34 70 37 68" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="34" cy="63" r="2.3" fill="#DC2626"/>
+
+        <!-- పీఠం -->
+        <path d="M23 81 L45 81 L48 87 L20 87 Z" fill="url(#ivKBrass)"/>
+        <rect x="18" y="87" width="32" height="3.5" rx="1.7" fill="#92400E"/>
+      </svg>`;
+
+    const lBox = document.getElementById('hdr-lamp-l');
+    const rBox = document.getElementById('hdr-lamp-r');
+    if (lBox) lBox.innerHTML = kalashamSvg;
+    if (rBox) rBox.innerHTML = kalashamSvg;
+  }
+
+  renderFinalHeader();
+  setTimeout(renderFinalHeader, 200);
+})();
+</script>
