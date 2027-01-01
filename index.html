@@ -3786,3 +3786,44 @@ window.IV_BOOKS_PART1 = [
     renderTodayPracharamEntries();
   })();
   </script>
+<style>
+  #today-pracharam-entries-list { display: none !important; }
+</style>
+<script>
+(function() {
+  // 1. పాత పెద్ద 'నేటి ప్రచార నమోదులు' కార్డును పూర్తిగా తీసేసి, సన్నని '🔄 గ్రంథము మార్చు' బటన్ చూపించడం
+  function cleanSwapBarOnly() {
+    const oldBox = document.getElementById('today-pracharam-entries-list');
+    if (oldBox && oldBox.parentElement) oldBox.parentElement.style.display = 'none';
+
+    const todayStr = getTodayISO();
+    const todayEntries = (appData.pracharam || []).filter(p => p.date === todayStr);
+
+    let bar = document.getElementById('iv-simple-swap-bar');
+    const mainCard = document.querySelector('#page-pracharam .main-pr-card');
+    if (!bar && mainCard) {
+      bar = document.createElement('div');
+      bar.id = 'iv-simple-swap-bar';
+      bar.style.marginBottom = '12px';
+      mainCard.insertAdjacentElement('afterend', bar);
+    }
+    if (!bar) return;
+
+    if (!todayEntries.length) {
+      bar.style.display = 'none';
+      return;
+    }
+    bar.style.display = 'block';
+    bar.innerHTML = `
+      <button type="button" onclick="openSimpleSwapModal()"
+        style="width:100%;padding:10px 14px;border-radius:11px;border:2px solid #F59E0B;background:linear-gradient(135deg,#FFFBEB,#FEF3C7);color:#92400E;font-size:14.5px;font-weight:900;display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+        <span>🔄 గ్రంథము మార్చు</span>
+        <span style="background:#D97706;color:#fff;padding:2px 9px;border-radius:8px;font-size:12px;">ఈరోజు: ${todayEntries.length} ఊర్లు ▸</span>
+      </button>`;
+  }
+
+  cleanSwapBarOnly();
+  setTimeout(cleanSwapBarOnly, 300);
+  document.addEventListener('click', () => setTimeout(cleanSwapBarOnly, 80));
+})();
+</script>
