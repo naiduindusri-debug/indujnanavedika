@@ -5213,3 +5213,15 @@ window.IV_BOOKS_PART1 = [
   setTimeout(refineRoyalHeader, 200);
 })();
 </script>
+<script>
+(function() {
+  document.querySelectorAll('div, span, p').forEach(el => {
+    if (el.id !== 'iv-compact-sync-pill' && !el.closest('#iv-compact-sync-pill')) {
+      const txt = (el.textContent || '').trim();
+      if (txt === 'డేటా భద్రపరచబడింది ✔' || txt === '☁️ డేటా భద్రపరచబడింది ✔') {
+        el.style.setProperty('display', 'none', 'important');
+      }
+    }
+  });
+})();
+</script>
