@@ -1980,3 +1980,48 @@ window.IV_BOOKS_PART1 = [
   });
 })();
 </script>
+<script>
+(function() {
+  function showAndAttachFourBtnsLock() {
+    const btn = document.getElementById('ivMasterBtn');
+    const uInp = document.getElementById('set-user-id');
+    const dataArea = document.getElementById('ivDataArea');
+    if (!btn || !uInp || !dataArea) return;
+
+    // 1. పాత కోడ్ దాచిపెట్టిన (display: none) బటన్‌ను మళ్ళీ బలవంతంగా కనిపించేలా చేయడం!
+    btn.style.setProperty('display', 'inline-flex', 'important');
+    btn.style.flexShrink = '0';
+    btn.style.height = '38px';
+
+    if (!uInp.parentElement.contains(btn)) {
+      uInp.parentElement.appendChild(btn);
+    }
+
+    const btnsWrap = dataArea.querySelector('.btn-stack');
+    if (btnsWrap) {
+      btnsWrap.id = 'ivCloudBtnsWrap';
+      btnsWrap.classList.add('iv-blur-area');
+    }
+
+    // 2. బటన్ నొక్కినప్పుడల్లా కింది 4 బటన్ల బ్లర్ తీయడం / వేయడం
+    btn.onclick = function(e) {
+      e.stopPropagation();
+      if (!btnsWrap) return;
+      const isLocked = btnsWrap.classList.contains('locked');
+      if (isLocked) {
+        btnsWrap.classList.remove('locked');
+        btn.textContent = '🔒 లాక్';
+        btn.className = 'btn btn-success btn-sm';
+      } else {
+        btnsWrap.classList.add('locked');
+        btn.textContent = '🔓 మార్చు';
+        btn.className = 'btn btn-gold btn-sm';
+      }
+    };
+  }
+
+  showAndAttachFourBtnsLock();
+  setTimeout(showAndAttachFourBtnsLock, 300);
+  document.addEventListener('click', () => setTimeout(showAndAttachFourBtnsLock, 60));
+})();
+</script>
