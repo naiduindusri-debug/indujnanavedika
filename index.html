@@ -1879,3 +1879,132 @@ window.IV_BOOKS_PART1 = [
   renderSettingsUI();
 })();
 </script>
+<script>
+(function() {
+  // 1. కీబోర్డ్ ఓపెన్ అయినప్పుడు బాటమ్ బార్ దాచడం
+  document.addEventListener('focusin', function(e) {
+    const tag = (e.target && e.target.tagName) || '';
+    const type = (e.target && e.target.type) || '';
+    if ((tag === 'INPUT' && type !== 'date' && type !== 'file') || tag === 'TEXTAREA') {
+      document.body.classList.add('kb-open');
+    }
+  });
+  document.addEventListener('focusout', function() {
+    setTimeout(function() {
+      const a = document.activeElement;
+      const tag = (a && a.tagName) || '';
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
+        document.body.classList.remove('kb-open');
+      }
+    }, 150);
+  });
+
+  // 2. 'మార్చు / సేవ్' బటన్‌ను గూగుల్ షీట్ బటన్లకు సరిగ్గా పైన (కోడ్ బాక్స్ పక్కనే) అమర్చడం
+  function moveLockButtonAboveCloudBtns() {
+    const btn = document.getElementById('ivMasterBtn');
+    const uInp = document.getElementById('set-user-id');
+    const dataArea = document.getElementById('ivDataArea');
+    if (!btn || !uInp || !dataArea) return;
+
+    const codeRow = uInp.parentElement;
+    if (codeRow && !codeRow.contains(btn)) {
+      btn.style.flexShrink = '0';
+      btn.style.height = '38px';
+      codeRow.appendChild(btn);
+    }
+    // బటన్ నొక్కడానికి వీలుగా కోడ్ వరుసపై బ్లర్ లేకుండా, కింది 4 బటన్లపై మాత్రమే బ్లర్ ఉంచడం
+    dataArea.classList.remove('locked');
+    let btnsWrap = dataArea.querySelector('.btn-stack');
+    if (btnsWrap) {
+      btnsWrap.id = 'ivCloudBtnsWrap';
+      btnsWrap.classList.add('iv-blur-area');
+    }
+  }
+
+  const MY_PHONE_KEY = 'iv_my_saved_phone_uid';
+
+  window.getActiveUserId = function() {
+    return (localStorage.getItem(MY_PHONE_KEY) || localStorage.getItem(USER_ID_KEY) || document.getElementById('set-user-id')?.value || '').trim();
+  };
+
+  window.renderSettingsUI = function() {
+    moveLockButtonAboveCloudBtns();
+    const yInp = document.getElementById('ivY');
+    const lInp = document.getElementById('ivL');
+    const uInp = document.getElementById('set-user-id');
+    if (yInp) yInp.value = String(appData.header.top || '48').replace(/[^0-9]/g, '') || '48';
+    if (lInp) lInp.value = Number(appData.header.lowLimit) || 5;
+
+    const savedPhone = localStorage.getItem(MY_PHONE_KEY) || localStorage.getItem(USER_ID_KEY) || '';
+    if (uInp) {
+      uInp.value = savedPhone;
+      uInp.disabled = true;
+      uInp.style.background = '#F1F5F9';
+    }
+
+    const note = document.getElementById('iv-lock-note');
+    if (note) note.style.display = 'none';
+
+    const mBtn = document.getElementById('ivMasterBtn');
+    const btnsWrap = document.getElementById('ivCloudBtnsWrap');
+    if (mBtn) {
+      mBtn.style.display = 'inline-flex';
+      mBtn.textContent = '🔓 మార్చు';
+      mBtn.className = 'btn btn-gold btn-sm';
+    }
+    if (btnsWrap) btnsWrap.classList.add('locked');
+
+    const sent = JSON.parse(localStorage.getItem('iv_last_sent') || 'null');
+    const recv = JSON.parse(localStorage.getItem('iv_last_recv') || 'null');
+    const sLine = document.getElementById('ivSentLine');
+    const rLine = document.getElementById('ivRecvLine');
+    if (sLine) sLine.textContent = sent ? `⬆️ చివరి సేవ్: ${sent.time} (${sent.totalStock} గ్రంథాలు) 👆` : '⬆️ చివరి సేవ్ (Cloud): వివరాలు చూడటానికి నొక్కండి 👆';
+    if (rLine) rLine.textContent = recv ? `⬇️ చివరి రీస్టోర్: ${recv.time} (${recv.totalStock} గ్రంథాలు) 👆` : '⬇️ చివరి రీస్టోర్ (Cloud): వివరాలు చూడటానికి నొక్కండి 👆';
+  };
+
+  window.toggleDataBackupLock = function() {
+    const btnsWrap = document.getElementById('ivCloudBtnsWrap');
+    const btn = document.getElementById('ivMasterBtn');
+    const uInp = document.getElementById('set-user-id');
+    const isLocked = uInp.disabled;
+
+    if (isLocked) {
+      uInp.disabled = false;
+      uInp.style.background = '#FFFBEB';
+      uInp.focus();
+      if (btnsWrap) btnsWrap.classList.remove('locked');
+      btn.textContent = '💾 సేవ్';
+      btn.className = 'btn btn-success btn-sm';
+    } else {
+      const val = (uInp.value || '').trim();
+      if (!val) return showAlert('మీకు గుర్తుండే నంబర్ తప్పనిసరిగా వేయండి!', 'error');
+      localStorage.setItem(MY_PHONE_KEY, val);
+      localStorage.setItem(USER_ID_KEY, val);
+      if (typeof appData !== 'undefined') appData.userId = val;
+      uInp.disabled = true;
+      uInp.style.background = '#F1F5F9';
+      if (btnsWrap) btnsWrap.classList.add('locked');
+      btn.textContent = '🔓 మార్చు';
+      btn.className = 'btn btn-gold btn-sm';
+      if (typeof saveLocalData === 'function') saveLocalData(false);
+      showAlert('మీ ఫోన్ నంబర్ శాశ్వతంగా సేవ్ అయింది!');
+    }
+  };
+
+  const origPull = window.pullFromCloud;
+  if (typeof origPull === 'function') {
+    window.pullFromCloud = async function() {
+      const keepNum = localStorage.getItem(MY_PHONE_KEY) || localStorage.getItem(USER_ID_KEY) || '';
+      await origPull.apply(this, arguments);
+      if (keepNum) {
+        localStorage.setItem(MY_PHONE_KEY, keepNum);
+        localStorage.setItem(USER_ID_KEY, keepNum);
+        if (typeof appData !== 'undefined') appData.userId = keepNum;
+        renderSettingsUI();
+      }
+    };
+  }
+
+  renderSettingsUI();
+})();
+</script>
