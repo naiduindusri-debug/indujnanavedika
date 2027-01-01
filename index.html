@@ -3045,3 +3045,317 @@ window.IV_BOOKS_PART1 = [
   setTimeout(createCleanMembersButtonOnce, 300);
 })();
 </script>
+<!-- === CLEAN ZERO-SHAKE PRACHARA MEMBERS + SHORTCUT TOGGLE + VILLAGE FULL SYNC === -->
+<div class="modal-overlay" id="iv-members-popup">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">👥 ప్రచార సభ్యుల పేర్లు</div>
+      <button type="button" class="modal-close" onclick="document.getElementById('iv-members-popup').classList.remove('open')">×</button>
+    </div>
+    <div style="background:#FFFBEB;border:1.5px solid #F59E0B;border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:12.5px;font-weight:800;color:#78350F;text-align:center;">
+      📅 తేదీ: <b id="iv-mem-date-show"></b> — 1వ పేరు టైప్ చేయగానే తర్వాతి బాక్సులు దానంతట అవే తెరుచుకుంటాయి!
+    </div>
+    <div id="iv-mem-inputs-list" style="max-height:52vh;overflow-y:auto;padding-right:2px;"></div>
+    <button type="button" class="btn btn-success" style="margin-top:10px;" onclick="ivSaveMembersNow()">✅ సభ్యుల పేర్లు సేవ్ చేయండి</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  // 1. బటన్ల వరుస క్రమం: 1) గ్రామ పెద్దల ఫోన్ నంబర్స్ -> 2) ప్రచార సభ్యుల పేర్లు -> 3) గ్రామ వివరాలు (5-రంగులు)
+  function arrangePracharamButtonsOnce() {
+    const eldersBtn = document.querySelector('button[onclick*="openEldersModal"]');
+    const villagesBtn = document.querySelector('button[onclick*="openVillagesModal"]');
+    if (!eldersBtn || !villagesBtn || !eldersBtn.parentElement) return;
+    const stack = eldersBtn.parentElement;
+
+    let memBtn = document.getElementById('iv-clean-members-btn');
+    if (!memBtn) {
+      memBtn = document.createElement('button');
+      memBtn.type = 'button';
+      memBtn.id = 'iv-clean-members-btn';
+      memBtn.className = 'btn';
+      memBtn.style.cssText = 'background:linear-gradient(135deg,#0F766E,#059669);color:#FFFFFF;border:2px solid #A7F3D0;box-shadow:0 4px 12px rgba(5,150,105,0.28);';
+      memBtn.innerHTML = '👥 ప్రచార సభ్యుల పేర్లు';
+      memBtn.onclick = ivOpenMembersNow;
+    }
+    if (villagesBtn.previousElementSibling !== memBtn) {
+      stack.insertBefore(memBtn, villagesBtn);
+    }
+  }
+
+  function addMemBox(idx, val) {
+    const list = document.getElementById('iv-mem-inputs-list');
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:8px;';
+    row.innerHTML = `<span style="min-width:26px;font-size:15px;font-weight:900;color:#B91C1C;text-align:right;">${idx}.</span><input type="text" class="form-control iv-m-inp" value="${(val || '').replace(/"/g, '&quot;')}" placeholder="సభ్యుని పేరు రాయండి...">`;
+    const inp = row.querySelector('input');
+    inp.oninput = function() {
+      const all = list.querySelectorAll('.iv-m-inp');
+      if (this === all[all.length - 1] && this.value.trim().length > 0) addMemBox(all.length + 1, '');
+    };
+    list.appendChild(row);
+  }
+
+  // ఎప్పుడు ఓపెన్ చేసినా పాత పేర్లు నిండి ఉండకుండా, కొత్తగా 1 ఖాళీ బాక్స్ తో రావడం
+  window.ivOpenMembersNow = function() {
+    const d = document.getElementById('pr-date')?.value || getTodayISO();
+    document.getElementById('iv-mem-date-show').textContent = formatIndDate(d);
+    const list = document.getElementById('iv-mem-inputs-list');
+    list.innerHTML = '';
+    addMemBox(1, '');
+    document.getElementById('iv-members-popup').classList.add('open');
+  };
+
+  // సేవ్ చేయగానే ఆ రోజు రికార్డుల్లోకి వెళ్లిపోయి బాక్సులన్నీ ఖాళీ అవ్వడం
+  window.ivSaveMembersNow = function() {
+    const d = document.getElementById('pr-date')?.value || getTodayISO();
+    const newNames = [];
+    document.querySelectorAll('#iv-mem-inputs-list .iv-m-inp').forEach(inp => {
+      const v = inp.value.trim();
+      if (v) newNames.push(v);
+    });
+    if (!newNames.length) return showAlert('కనీసం ఒక సభ్యుని పేరు రాయండి!', 'error');
+
+    appData.dailyMembers = appData.dailyMembers || {};
+    const prev = Array.isArray(appData.dailyMembers[d]) ? appData.dailyMembers[d] : [];
+    const merged = [...prev];
+    newNames.forEach(n => { if (!merged.includes(n)) merged.push(n); });
+    appData.dailyMembers[d] = merged;
+
+    (appData.pracharam || []).forEach(p => {
+      if (p.date === d) p.members = [...merged];
+    });
+
+    const list = document.getElementById('iv-mem-inputs-list');
+    list.innerHTML = '';
+    addMemBox(1, '');
+
+    saveLocalData(true);
+    refreshAllUI();
+    document.getElementById('iv-members-popup').classList.remove('open');
+    showAlert(`${newNames.length} మంది సభ్యుల పేర్లు సేవ్ అయ్యాయి!`);
+  };
+
+  // పేజీ మీద ఎక్కడ టచ్ చేసినా ఓపెన్ అయిన సభ్యుల పేర్ల లిస్టు ఆటోమేటిక్‌గా క్లోజ్ అవ్వడం
+  document.addEventListener('click', function(e) {
+    if (e.target && e.target.closest('.iv-mem-shortcut-btn')) return;
+    document.querySelectorAll('.iv-mem-shortcut-box').forEach(box => {
+      box.style.display = 'none';
+    });
+  });
+
+  window.toggleMemShortcutBox = function(e, boxId) {
+    if (e) e.stopPropagation();
+    const target = document.getElementById(boxId);
+    if (!target) return;
+    const isVisible = (target.style.display === 'block');
+    document.querySelectorAll('.iv-mem-shortcut-box').forEach(b => { b.style.display = 'none'; });
+    target.style.display = isVisible ? 'none' : 'block';
+  };
+    // 2. నేటి ప్రచార నమోదులు: '👥 సభ్యుల పేర్లు' షార్ట్‌కట్ బటన్ తో
+    let openTodayPrId = null;
+    window.toggleTodayPrDetails = function(id) {
+      openTodayPrId = (openTodayPrId === id) ? null : id;
+      renderTodayPracharamEntries();
+    };
+
+    window.renderTodayPracharamEntries = function() {
+      const box = document.getElementById('today-pracharam-entries-list');
+      if (!box) return;
+      const targetDate = document.getElementById('pr-date')?.value || getTodayISO();
+      const list = (appData.pracharam || []).filter(p => p.date === targetDate);
+      const dayMembers = (appData.dailyMembers && Array.isArray(appData.dailyMembers[targetDate])) ? appData.dailyMembers[targetDate] : [];
+
+      if (!list.length) {
+        box.innerHTML = `<div style="text-align:center;color:#64748B;font-size:12.5px;font-weight:700;padding:10px;">ఈ తేదీన ఇంకా నమోదులు లేవు.</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map((p, i) => {
+        const isOpen = (openTodayPrId === p.id);
+        const memList = (Array.isArray(p.members) && p.members.length) ? p.members : dayMembers;
+        const memBoxId = 'td_mem_' + p.id;
+        const memFormatted = memList.length
+          ? memList.map((m, mi) => `<span style="display:inline-block;background:#FFFBEB;border:1px solid #F59E0B;border-radius:6px;padding:2px 7px;margin:2px;">${mi + 1}. ${m}</span>`).join('')
+          : '<span style="color:#64748B;">సభ్యుల పేర్లు నమోదు చేయలేదు</span>';
+
+        const itemsHtml = (p.items || []).map((it, idx) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed #E2E8F0;font-size:12.5px;font-weight:800;">
+            <span style="flex:1;color:#1E293B;">${idx + 1}. ${it.name}</span>
+            <span style="white-space:nowrap;color:#059669;background:#ECFDF5;padding:2px 7px;border-radius:6px;">${it.qty} × ₹${it.price} = ₹${it.amount}</span>
+          </div>`).join('');
+
+        return `
+          <div style="background:#fff;border:1.5px solid #93C5FD;border-radius:11px;margin-bottom:8px;overflow:hidden;">
+            <div onclick="toggleTodayPrDetails('${p.id}')" style="padding:9px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;">
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:14px;font-weight:900;color:#1E1B4B;">${i + 1}. ${p.village} ${p.mandal ? '(' + p.mandal + ')' : ''} <span style="font-size:11px;color:#2563EB;">${isOpen ? '▲' : '▼'}</span></div>
+                <div style="font-size:12px;font-weight:800;color:#059669;margin-top:2px;">📚 ${p.totalBooks || 0} గ్రంథాలు • ₹${p.totalAmount || 0}</div>
+              </div>
+              <div style="display:flex;gap:5px;flex-shrink:0;" onclick="event.stopPropagation()">
+                <button type="button" class="btn btn-gold btn-sm" onclick="editPracharamEntry('${p.id}')">✏️ మార్చు</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="deletePracharamEntry('${p.id}')">🗑️</button>
+              </div>
+            </div>
+            ${isOpen ? `
+              <div style="padding:9px 10px;background:#F8FAFC;border-top:1px solid #CBD5E1;">
+                <div style="margin-bottom:7px;">
+                  <button type="button" class="iv-mem-shortcut-btn" onclick="toggleMemShortcutBox(event, '${memBoxId}')"
+                    style="background:linear-gradient(135deg,#0F766E,#059669);color:#fff;border:none;border-radius:7px;padding:5px 10px;font-size:12px;font-weight:900;cursor:pointer;">
+                    👥 సభ్యుల పేర్లు (${memList.length}) ▾
+                  </button>
+                  <div id="${memBoxId}" class="iv-mem-shortcut-box" style="display:none;margin-top:6px;padding:7px;background:#FFFFFF;border:1.5px solid #059669;border-radius:8px;font-size:12px;font-weight:800;color:#1E293B;">
+                    ${memFormatted}
+                  </div>
+                </div>
+                ${itemsHtml}
+              </div>` : ''}
+          </div>`;
+      }).join('');
+    };
+    // 3. గ్రామ వివరాలు (5-రంగుల సమయ సూచిక): అన్ని గ్రామాలు కనిపిస్తాయి + '👥 సభ్యుల పేర్లు' షార్ట్‌కట్
+    let openVGroup = null;
+    let openVName = null;
+
+    window.toggleVillageGroupBox = function(key) {
+      openVGroup = (openVGroup === key) ? null : key;
+      window.renderVillagesList();
+    };
+
+    window.toggleSingleVillageHistory = function(e, vName) {
+      if (e) e.stopPropagation();
+      openVName = (openVName === vName) ? null : vName;
+      window.renderVillagesList();
+    };
+
+    window.renderVillagesList = function() {
+      const legend = document.querySelector('#modal-villages .modal-box > div:nth-child(2)');
+      if (legend) {
+        legend.innerHTML = `🟢 ≤3 నెలలు &nbsp;|&nbsp; 🔵 3-6 నెలలు &nbsp;|&nbsp; 🟡 6-9 నెలలు &nbsp;|&nbsp; 🟠 9-12 నెలలు &nbsp;|&nbsp; 🔴 >12 నెలలు`;
+      }
+
+      const q = (document.getElementById('village-search')?.value || '').trim().toLowerCase();
+      const map = {};
+      (appData.pracharam || []).forEach(p => {
+        const v = (p.village || '').trim();
+        if (!v) return;
+        const key = v.toLowerCase();
+        if (!map[key] || (p.date || '') >= (map[key].date || '')) {
+          map[key] = Object.assign({}, p, { village: v });
+        }
+      });
+
+      const today = new Date(getTodayISO());
+      const list = Object.values(map).filter(p =>
+        !q || (p.village || '').toLowerCase().includes(q) || (p.mandal || '').toLowerCase().includes(q)
+      );
+
+      const groups = [
+        { key: 'g3', title: '🟢 3 నెలల లోపు గ్రామాలు (0 - 90 రోజులు)', hdrBg: '#059669', hdrCol: '#FFFFFF', rowCls: 'v-green', txtCol: '#065F46', items: [] },
+        { key: 'g6', title: '🔵 3 - 6 నెలల గ్రామాలు (91 - 180 రోజులు)', hdrBg: '#0284C7', hdrCol: '#FFFFFF', rowCls: 'v-blue', txtCol: '#075985', items: [] },
+        { key: 'g9', title: '🟡 6 - 9 నెలల గ్రామాలు (181 - 270 రోజులు)', hdrBg: '#EAB308', hdrCol: '#1E293B', rowCls: 'v-yellow', txtCol: '#854D0E', items: [] },
+        { key: 'g12', title: '🟠 9 - 12 నెలల గ్రామాలు (271 - 365 రోజులు)', hdrBg: '#EA580C', hdrCol: '#FFFFFF', rowCls: 'v-orange', txtCol: '#9A3412', items: [] },
+        { key: 'gOver', title: '🔴 12 నెలలు దాటిన గ్రామాలు (> 1 సంవత్సరం)', hdrBg: '#DC2626', hdrCol: '#FFFFFF', rowCls: 'v-red', txtCol: '#991B1B', items: [] }
+      ];
+
+      list.forEach(p => {
+        const dt = p.date ? new Date(p.date) : today;
+        const days = isNaN(dt.getTime()) ? 0 : Math.max(0, Math.floor((today - dt) / 86400000));
+        const item = { p, days };
+        if (days <= 90) groups[0].items.push(item);
+        else if (days <= 180) groups[1].items.push(item);
+        else if (days <= 270) groups[2].items.push(item);
+        else if (days <= 365) groups[3].items.push(item);
+        else groups[4].items.push(item);
+      });
+
+      const box = document.getElementById('villages-list');
+      if (!box) return;
+
+      box.innerHTML = groups.map(g => {
+        g.items.sort((a, b) => b.days - a.days);
+        const isGroupOpen = q ? (g.items.length > 0) : (openVGroup === g.key);
+
+        const rowsHtml = g.items.length ? g.items.map(({ p, days }, i) => {
+          const isVOpen = (openVName === p.village);
+          const safeV = p.village.replace(/'/g, "\\'");
+          let histSection = '';
+
+          if (isVOpen) {
+            const vEntries = (appData.pracharam || []).filter(x => (x.village || '').trim().toLowerCase() === p.village.toLowerCase());
+            let totB = 0, totA = 0;
+            const entriesHtml = vEntries.slice().reverse().map((ent, ei) => {
+              totB += Number(ent.totalBooks) || 0;
+              totA += Number(ent.totalAmount) || 0;
+              const dMems = (Array.isArray(ent.members) && ent.members.length)
+                ? ent.members
+                : ((appData.dailyMembers && appData.dailyMembers[ent.date]) || []);
+              const vMemBoxId = `vm_${g.key}_${i}_${ei}`;
+              const memTags = dMems.length
+                ? dMems.map((m, mi) => `<span style="display:inline-block;background:#FFFBEB;border:1px solid #F59E0B;border-radius:6px;padding:2px 6px;margin:2px;">${mi + 1}. ${m}</span>`).join('')
+                : '<span style="color:#64748B;">సభ్యుల పేర్లు నమోదు చేయలేదు</span>';
+
+              const bRows = (ent.items || []).map((it, idx) => `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px dashed #E2E8F0;font-size:12px;font-weight:800;">
+                  <span style="flex:1;color:#1E293B;">${idx + 1}. ${it.name} ${it.elder ? '<span style="color:#6B21A8;">(' + it.elder + ')</span>' : ''}</span>
+                  <span style="white-space:nowrap;color:#059669;background:#ECFDF5;padding:2px 6px;border-radius:6px;">${it.qty} × ₹${it.price} = ₹${it.amount}</span>
+                </div>`).join('');
+
+              return `
+                <div style="background:#FFFFFF;border:1.5px solid #CBD5E1;border-radius:9px;padding:8px 9px;margin-top:7px;">
+                  <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;color:#1E1B4B;border-bottom:1px dashed #CBD5E1;padding-bottom:4px;margin-bottom:5px;">
+                    <span>📅 ${formatIndDate(ent.date)} ${ent.time ? '• ⏰ ' + ent.time : ''}</span>
+                    <span style="color:#059669;">${ent.totalBooks || 0} గ్రంథాలు • ₹${ent.totalAmount || 0}</span>
+                  </div>
+                  <div style="margin-bottom:5px;">
+                    <button type="button" class="iv-mem-shortcut-btn" onclick="toggleMemShortcutBox(event, '${vMemBoxId}')"
+                      style="background:linear-gradient(135deg,#0F766E,#059669);color:#fff;border:none;border-radius:7px;padding:4px 9px;font-size:11.5px;font-weight:900;cursor:pointer;">
+                      👥 సభ్యుల పేర్లు (${dMems.length}) ▾
+                    </button>
+                    <div id="${vMemBoxId}" class="iv-mem-shortcut-box" style="display:none;margin-top:5px;padding:6px;background:#F8FAFC;border:1.5px solid #059669;border-radius:8px;font-size:11.5px;font-weight:800;color:#1E293B;">
+                      ${memTags}
+                    </div>
+                  </div>
+                  ${bRows}
+                </div>`;
+            }).join('');
+
+            histSection = `
+              <div onclick="event.stopPropagation()" style="margin-top:8px;padding-top:8px;border-top:1.5px solid rgba(0,0,0,0.12);">
+                <div style="font-size:12px;font-weight:900;color:#1E3A8A;">📊 మొత్తం: ${totB} గ్రంథాలు • విలువ: ₹${totA}</div>
+                ${entriesHtml}
+              </div>`;
+          }
+
+          return `
+            <div class="village-row ${g.rowCls}" onclick="toggleSingleVillageHistory(event, '${safeV}')" style="margin-bottom:${i === g.items.length - 1 ? '0' : '8px'};border-width:1.5px;cursor:pointer;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:14.5px;color:${g.txtCol};">
+                <span>${i + 1}. ${p.village} <span style="font-size:11px;">${isVOpen ? '▲' : '▼'}</span></span>
+                <span style="background:#FFFFFF;padding:2px 8px;border-radius:8px;font-size:12px;border:1px solid ${g.hdrBg};">${days} రోజులు</span>
+              </div>
+              <div style="font-size:12.5px;font-weight:800;color:#1E293B;margin-top:4px;">
+                📍 మండలం: <span style="color:#1D4ED8;">${p.mandal || '-'}</span> &nbsp;•&nbsp; 📅 <span style="color:#059669;">${formatIndDate(p.date)}</span>
+              </div>
+              ${histSection}
+            </div>`;
+        }).join('') : `<div style="text-align:center;color:#64748B;font-size:13px;font-weight:800;padding:12px;">ఈ విభాగంలో గ్రామాలు లేవు.</div>`;
+
+        return `
+          <div class="v-acc-card ${isGroupOpen ? 'open' : ''}" data-gkey="${g.key}" style="border-color:${g.hdrBg};">
+            <div class="v-acc-hdr" style="background:${g.hdrBg};color:${g.hdrCol};" onclick="toggleVillageGroupBox('${g.key}')">
+              <span>${g.title}</span>
+              <span style="display:flex;align-items:center;gap:6px;">
+                <span style="background:rgba(255,255,255,0.25);padding:2px 9px;border-radius:10px;font-size:12.5px;">${g.items.length}</span>
+                <span class="v-acc-arrow" style="font-size:12px;">${isGroupOpen ? '▲' : '▼'}</span>
+              </span>
+            </div>
+            <div class="v-acc-body">${rowsHtml}</div>
+          </div>`;
+      }).join('');
+    };
+
+    arrangePracharamButtonsOnce();
+    setTimeout(arrangePracharamButtonsOnce, 300);
+  })();
+  </script>
