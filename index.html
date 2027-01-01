@@ -4666,5 +4666,33 @@ window.IV_BOOKS_PART1 = [
   };
 })();
 </script>
+<script>
+(function() {
+  // 1. మొదటి బాక్స్ (గ్రామం పేరు) ను ఆటో-ఫిల్ అస్సలు మార్చకుండా పూర్తిగా ఆపేయడం
+  window.smartAutoFillVillage = function(val) {
+    const clean = (val || '').trim();
+    if (!clean) return;
+    const all = Array.isArray(appData.pracharam) ? appData.pracharam.slice().reverse() : [];
+    // సరిగ్గా ఆ పూర్తి ఊరు పేరు గతంలో ఉంటేనే కింది 3 బాక్సులు నింపడం (మొదటి బాక్స్ ను అస్సలు తాకదు!)
+    const exact = all.find(p => (p.village || '').trim().toLowerCase() === clean.toLowerCase());
+    if (exact) {
+      const pEl = document.getElementById('pr-panchayat');
+      const mEl = document.getElementById('pr-mandal');
+      const dEl = document.getElementById('pr-district');
+      if (pEl && !pEl.value) pEl.value = exact.panchayat || '';
+      if (mEl && !mEl.value) mEl.value = exact.mandal || '';
+      if (dEl && !dEl.value) dEl.value = exact.district || '';
+    }
+  };
+
+  const vInp = document.getElementById('pr-village');
+  if (vInp) {
+    vInp.removeAttribute('oninput');
+    vInp.addEventListener('change', function() {
+      window.smartAutoFillVillage(this.value);
+    });
+  }
+})();
+</script>
 
     
