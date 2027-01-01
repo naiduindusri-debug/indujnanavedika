@@ -13633,3 +13633,29 @@ try {
   if (typeof refreshAllUI === 'function') refreshAllUI();
 } catch (e) {}
 </script>
+<script>
+(function() {
+  // 1. అమౌంట్ వేశాక కీబోర్డ్ ఉన్నప్పుడు వేరే గ్రంథం/బటన్ నొక్కితే, ముందు కీబోర్డ్ ఆగి ఆ తర్వాతే పనిచేయడం (Zero Shiver!)
+  document.addEventListener('touchstart', function(e) {
+    var active = document.activeElement;
+    if (active && active.tagName === 'INPUT' && e.target !== active) {
+      active.blur();
+    }
+  }, true);
+
+  // 2. ప్రతి గ్రంథం బాక్స్ స్థిరమైన ఎత్తుతో ఉండి, అమౌంట్ వేసినా వేయకపోయినా కదలకుండా ఉండటం
+  var st = document.createElement('style');
+  st.textContent = `
+    #select-books-list .iv-inline-rate {
+      height: 28px !important;
+      min-height: 28px !important;
+      max-height: 28px !important;
+      overflow: hidden !important;
+    }
+    #select-books-list .sel-book-item {
+      contain: layout style !important;
+    }
+  `;
+  document.head.appendChild(st);
+})();
+</script>
