@@ -13548,3 +13548,26 @@ window.IV_BOOKS_PART2 = [
   setTimeout(fixKaliyugamTitle, 400);
 })();
 </script>
+<!-- === INSTANTLY RESTORE BOOKS WITHOUT CLEARING DATA === -->
+<script>
+(function() {
+  setTimeout(function() {
+    if (typeof appData !== 'undefined') {
+      if (!Array.isArray(appData.books) || appData.books.length === 0) {
+        let vault = null;
+        try { vault = JSON.parse(localStorage.getItem('iv_books_permanent_vault') || 'null'); } catch (e) {}
+        if (Array.isArray(vault) && vault.length > 0) {
+          appData.books = vault;
+        } else if (window.IV_BOOKS_PART1 && window.IV_BOOKS_PART2) {
+          appData.books = [...window.IV_BOOKS_PART1, ...window.IV_BOOKS_PART2].map((b, i) => ({
+            id: 'iv_bk_' + (i + 1), name: b.name, price: 0, stock: 0, pubYear: b.year, pages: b.pages
+          }));
+        }
+      }
+      if (typeof saveLocalData === 'function') saveLocalData(false);
+      if (typeof refreshAllUI === 'function') refreshAllUI();
+      if (typeof renderSelectBooksList === 'function') renderSelectBooksList();
+    }
+  }, 150);
+})();
+</script>
