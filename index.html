@@ -5088,3 +5088,128 @@ window.IV_BOOKS_PART1 = [
   setTimeout(upgradeStandingLamps, 200);
 })();
 </script>
+<!-- === COMPACT ROYAL ARCH HEADER + FLAME-ONLY GLOW + COMPACT SYNC BADGE === -->
+<style>
+  /* 1. హెడర్: అక్షరాలు సాగిపోకుండా, ఎత్తు తగ్గి, అర్ధ చంద్రాకారం ఎక్కడా తెగిపోకుండా */
+  .app-header, header {
+    border-top: none !important;
+    border-left: none !important;
+    border-right: none !important;
+    border-bottom: 3.5px solid #F59E0B !important;
+    border-radius: 0 0 50% 50% / 0 0 32px 32px !important;
+    background: radial-gradient(circle at 50% 25%, #241B9E 0%, #130D66 65%, #0B0742 100%) !important;
+    box-shadow: 0 8px 22px rgba(19, 13, 102, 0.32) !important;
+    padding: 8px 10px 14px 10px !important;
+    margin-bottom: 10px !important;
+  }
+
+  /* 2. కేవలం జ్వాల (Flame) మాత్రమే మెల్లగా మెరిసేలా (స్టాండ్ అస్సలు వెలగదు, అక్షరాలు సాగవు) */
+  @keyframes ivFlamePulseOnly {
+    0%, 100% { opacity: 0.85; }
+    50% { opacity: 1; }
+  }
+  .iv-flame-only-glow {
+    animation: ivFlamePulseOnly 2s ease-in-out infinite;
+  }
+
+  /* 3. బొబ్బిలి శాఖ కింద చిన్న డేటా సిగ్నల్ బ్యాడ్జ్ */
+  #iv-compact-sync-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 5px;
+    padding: 2px 10px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(253, 224, 71, 0.55);
+    color: #A7F3D0;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  /* 4. హోమ్ పేజీ కార్డులు & బటన్ల పొందికైన రాయల్ లుక్ */
+  #page-home .stat-card {
+    border-radius: 14px !important;
+    box-shadow: 0 5px 12px rgba(15, 23, 42, 0.08) !important;
+    border-width: 2px !important;
+  }
+  #page-home .btn {
+    border-radius: 13px !important;
+    box-shadow: 0 5px 13px rgba(15, 23, 42, 0.13) !important;
+  }
+</style>
+
+<script>
+(function() {
+  function refineRoyalHeader() {
+    const hdr = document.querySelector('.app-header') || document.querySelector('header');
+    if (!hdr) return;
+
+    // 1. అడ్డంగా కట్ చేసిన పాత డేటా భద్రపరచబడింది పట్టీని తీసేసి, బొబ్బిలి శాఖ కింద చిన్న పిల్ బ్యాడ్జ్ గా పెట్టడం
+    const oldSyncBar = document.getElementById('sync-status-bar') || document.querySelector('.sync-bar');
+    if (oldSyncBar) {
+      oldSyncBar.style.setProperty('display', 'none', 'important');
+    }
+
+    if (!document.getElementById('iv-compact-sync-pill')) {
+      const branchEl = Array.from(hdr.querySelectorAll('div, span, p')).find(el =>
+        (el.textContent || '').trim() === 'బొబ్బిలి శాఖ'
+      );
+      if (branchEl) {
+        const pill = document.createElement('div');
+        pill.style.textAlign = 'center';
+        pill.innerHTML = `<span id="iv-compact-sync-pill">☁️ డేటా భద్రపరచబడింది ✔</span>`;
+        branchEl.insertAdjacentElement('afterend', pill);
+      }
+    }
+
+    // 2. స్టాండ్ వెలగకుండా స్వచ్ఛమైన ఇత్తడి రంగులో ఉంచి, కేవలం పైన జ్వాల వద్ద మాత్రమే కాంతి పెట్టడం
+    const cleanFlameLampSVG = `
+      <svg width="38" height="66" viewBox="0 0 64 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="ivFlameAuraOnly" cx="50%" cy="18%" r="28%">
+            <stop offset="0%" stop-color="#FEF08A" stop-opacity="0.95"/>
+            <stop offset="55%" stop-color="#F59E0B" stop-opacity="0.35"/>
+            <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="ivSolidBrass" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#92400E"/>
+            <stop offset="45%" stop-color="#FBBF24"/>
+            <stop offset="100%" stop-color="#78350F"/>
+          </linearGradient>
+        </defs>
+        <!-- కేవలం పైన జ్వాల చుట్టూ మాత్రమే కాంతి -->
+        <g class="iv-flame-only-glow">
+          <circle cx="32" cy="19" r="17" fill="url(#ivFlameAuraOnly)"/>
+          <line x1="32" y1="2" x2="32" y2="7" stroke="#FEF08A" stroke-width="1.8" stroke-linecap="round"/>
+          <line x1="18" y1="8" x2="22" y2="12" stroke="#FEF08A" stroke-width="1.6" stroke-linecap="round"/>
+          <line x1="46" y1="8" x2="42" y2="12" stroke="#FEF08A" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M32 9 C35.5 15, 37 20, 32 25 C27 20, 28.5 15, 32 9 Z" fill="#FFFBEB"/>
+          <path d="M32 13 C34 17, 35 20.5, 32 23.5 C29 20.5, 30 17, 32 13 Z" fill="#F59E0B"/>
+        </g>
+        <!-- వెలగని స్వచ్ఛమైన ఇత్తడి స్టాండ్ -->
+        <path d="M29 25 L35 25 L32 31 Z" fill="url(#ivSolidBrass)"/>
+        <ellipse cx="32" cy="32" rx="13" ry="3" fill="url(#ivSolidBrass)"/>
+        <rect x="29.5" y="34" width="5" height="15" rx="2" fill="url(#ivSolidBrass)"/>
+        <ellipse cx="32" cy="50" rx="9" ry="2.5" fill="url(#ivSolidBrass)"/>
+        <rect x="29" y="52" width="6" height="23" rx="2.5" fill="url(#ivSolidBrass)"/>
+        <ellipse cx="32" cy="76" rx="11" ry="2.8" fill="url(#ivSolidBrass)"/>
+        <rect x="28.5" y="79" width="7" height="15" rx="2" fill="url(#ivSolidBrass)"/>
+        <path d="M18 94 L46 94 L50 101 L14 101 Z" fill="url(#ivSolidBrass)"/>
+        <rect x="11" y="101" width="42" height="4" rx="2" fill="#92400E"/>
+      </svg>`;
+
+    const lamps = hdr.querySelectorAll('.iv-radiant-lamp, svg');
+    if (lamps.length >= 2) {
+      lamps[0].outerHTML = `<div style="display:flex;align-items:center;">${cleanFlameLampSVG}</div>`;
+      lamps[lamps.length - 1].outerHTML = `<div style="display:flex;align-items:center;">${cleanFlameLampSVG}</div>`;
+    }
+  }
+
+  refineRoyalHeader();
+  setTimeout(refineRoyalHeader, 200);
+})();
+</script>
