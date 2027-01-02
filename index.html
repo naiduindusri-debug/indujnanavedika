@@ -6959,3 +6959,82 @@ window.IV_BOOKS_PART1 = [
   };
 })();
 </script>
+<!-- === PERFECT CENTER ALIGNMENT + BOTH DIYAS + CLEAN TIME BAR === -->
+<script>
+(function() {
+  window.sharePanchangamText = function() {
+    const h = appData.header || {};
+    const dRaw = document.getElementById('pan-date')?.value || getTodayISO();
+    const d = formatIndDate(dRaw);
+
+    const telDays = ['ఆదివారం', 'సోమవారం', 'మంగళవారం', 'బుధవారం', 'గురువారం', 'శుక్రవారం', 'శనివారం'];
+    const dObj = new Date(dRaw + 'T00:00:00');
+    const dayName = isNaN(dObj.getTime()) ? '' : telDays[dObj.getDay()];
+
+    let yearVal = (document.getElementById('pan-year')?.value || '').trim();
+    if (yearVal && !yearVal.endsWith('సంవత్సరం')) {
+      yearVal = yearVal + ' సంవత్సరం';
+    }
+    if (!yearVal) yearVal = '-';
+
+    const rutuvuParts = (document.getElementById('pan-rutuvu')?.value || '').split('•').map(s => s.trim());
+    const masamParts = (document.getElementById('pan-masam')?.value || '').split('•').map(s => s.trim());
+    const tithiParts = (document.getElementById('pan-tithi')?.value || '').split('•').map(s => s.trim());
+    const customQuote = (document.getElementById('pan-msg')?.value || '').trim();
+
+    const aarTitle = (document.getElementById('pan-aar-title')?.value || '').trim() || 'ఈరోజు ఆరాధనా సమయం';
+    const aarFrom = (document.getElementById('pan-aar-from')?.value || '').trim();
+    const aarTo = (document.getElementById('pan-aar-to')?.value || '').trim();
+
+    if (customQuote) localStorage.setItem('iv_saved_pan_quote', customQuote);
+
+    // కచ్చితమైన వెడల్పుతో కూడిన ఇండెంట్ స్పేస్‌లు (రోజువారీ కార్డుకు సమానంగా)
+    const sp = n => '\u2800'.repeat(n);
+
+    const lines = [
+      `🌺 *శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద* 🌺`,
+      `${sp(11)}*యోగేశ్వరుల వారి దివ్య*`,
+      `${sp(11)}🌼 *ఆశీస్సులతో...* 🌼`,
+      ``,
+      `${sp(16)}*${h.top || 'త్రైతశకము-48'}*`,
+      `${sp(14)}*${h.samithi || 'ప్రబోధ సేవా సమితి'}*`,
+      `${sp(14)}*${h.title || 'ఇందూ జ్ఞాన వేదిక'}*`,
+      `${sp(16)}*${h.sub || 'బొబ్బిలి శాఖ'}*`,
+      ``,
+      `${sp(5)}📜 *నేటి పంచాంగ వివరాలు* 📜`,
+      `${sp(8)}━━━━━━━━━━━━━━`,
+      `${sp(12)}*తేదీ: ${d}*`,
+      `${sp(17)}*${dayName}*`,
+      ``,
+      `*సంవత్సరం :* ${yearVal}`,
+      `*ఆయనం     :* ${rutuvuParts[0] || '-'}`,
+      `*ఋతువు     :* ${rutuvuParts[1] || '-'}`,
+      `*మాసం      :* ${masamParts[0] || '-'}`,
+      `*పక్షం       :* ${masamParts[1] || '-'}`,
+      `*తిథి        :* ${tithiParts[0] || '-'}`,
+      `*నక్షత్రం     :* ${tithiParts[1] || '-'}`
+    ];
+
+    if (aarFrom || aarTo) {
+      const timeRange = (aarFrom && aarTo)
+        ? `${aarFrom} నుండి — ${aarTo} వరకు`
+        : (aarFrom ? `${aarFrom} నుండి` : `${aarTo} వరకు`);
+      lines.push(``);
+      lines.push(`${sp(6)}🪔 *${aarTitle}* 🪔`);
+      lines.push(`${sp(5)}━━━━━━━━━━━━━━━━━━`);
+      lines.push(`${sp(6)}⏰ *${timeRange}*`);
+      lines.push(`${sp(5)}━━━━━━━━━━━━━━━━━━`);
+    } else {
+      lines.push(`${sp(5)}━━━━━━━━━━━━━━━━━━`);
+    }
+
+    if (customQuote) {
+      lines.push(`${sp(6)}*"${customQuote}"*`);
+    }
+    lines.push(`${sp(15)}🌼 🙏🙏🙏 🌼`);
+
+    closeModal('modal-panchangam');
+    showReportText(lines.join('\n'));
+  };
+})();
+</script>
