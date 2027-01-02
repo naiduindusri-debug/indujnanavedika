@@ -6444,3 +6444,39 @@ window.IV_BOOKS_PART1 = [
   };
 })();
 </script>
+<!-- === FIX: TODAY'S REPORT STRICTLY TODAY ONLY === -->
+<script>
+(function() {
+  // 1. 'ఈరోజు ప్రచార సమాచారము' బటన్ నొక్కిన వెంటనే ఈరోజు తేదీనే సెట్ చేసి నేరుగా ఈరోజు రిపోర్ట్ చూపించడం
+  window.openDailyReportPicker = function() {
+    const todayStr = getTodayISO();
+    const inp = document.getElementById('daily-rep-date');
+    if (inp) {
+      inp.value = todayStr;
+      if (typeof syncDateOverlays === 'function') syncDateOverlays();
+    }
+    const todayList = (appData.pracharam || []).filter(p => (p.date || '').trim() === todayStr);
+    if (!todayList.length) {
+      return showAlert('ఈరోజు ప్రచారం చేయలేదు!', 'error');
+    }
+    window.generateDailyReport();
+  };
+
+  // 2. ఒకవేళ తేదీ మార్చి చూసినా కేవలం ఆ ఒక్క రోజు డేటా మాత్రమే వచ్చేలా ఫిల్టర్ చేయడం
+  const origGenDaily = window.generateDailyReport;
+  window.generateDailyReport = function() {
+    const inp = document.getElementById('daily-rep-date');
+    const targetDate = (inp && inp.value) ? inp.value.trim() : getTodayISO();
+    const dayList = (appData.pracharam || []).filter(p => (p.date || '').trim() === targetDate);
+
+    if (!dayList.length) {
+      closeModal('modal-daily-picker');
+      return showAlert(targetDate === getTodayISO() ? 'ఈరోజు ప్రచారం చేయలేదు!' : 'ఆ తేదీన ప్రచార వివరాలు లేవు!', 'error');
+    }
+
+    if (typeof origGenDaily === 'function') {
+      origGenDaily.apply(this, arguments);
+    }
+  };
+})();
+</script>
