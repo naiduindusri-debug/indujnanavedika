@@ -6602,24 +6602,3 @@ document.addEventListener('click', function(e) {
   }
 }, true);
 </script>
-<script>
-(function() {
-  // 1. చల్లారపువలస ని తిరిగి ఈరోజు (2027-01-02) లోకి తేవడం
-  let raw = JSON.parse(localStorage.getItem('indu_jnana_vedika_v2') || '{}');
-  if (Array.isArray(raw.pracharam)) {
-    raw.pracharam.forEach(p => {
-      if (p.date === '2027-01-01' && p.village.includes('చల్లారపువలస')) p.date = '2027-01-02';
-    });
-    localStorage.setItem('indu_jnana_vedika_v2', JSON.stringify(raw));
-    if (typeof appData !== 'undefined') appData.pracharam = raw.pracharam;
-  }
-
-  // 2. ప్రివ్యూ బాక్స్ లోకి టెక్స్ట్ వెళ్ళగానే 'యోగీశ్వరులకు' -> 'గురుదేవులకు' గా మార్చడం
-  setInterval(function() {
-    const ta = document.getElementById('report-text-area');
-    if (ta && ta.value.includes('యోగీశ్వరులకు')) {
-      ta.value = ta.value.replace(/యోగీశ్వరులకు/g, 'గురుదేవులకు');
-    }
-  }, 300);
-})();
-</script>
