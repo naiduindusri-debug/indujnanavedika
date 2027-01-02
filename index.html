@@ -5598,3 +5598,64 @@ window.IV_BOOKS_PART1 = [
   };
 })();
 </script>
+<!-- === CLEAN CENTERED FROM-TO RANGE WHATSAPP REPORT (MATCHING DAILY CARD) === -->
+<script>
+(function() {
+  window.buildRangeReportText = function(fromD, toD, titleTag) {
+    const list = (appData.pracharam || []).filter(p => p.date >= fromD && p.date <= toD);
+    if (!list.length) return null;
+
+    const yearVal = (appData.settings && appData.settings.year) ? appData.settings.year : '48';
+    const fStr = (typeof formatIndDate === 'function') ? formatIndDate(fromD) : fromD;
+    const tStr = (typeof formatIndDate === 'function') ? formatIndDate(toD) : toD;
+
+    const heading = (titleTag || 'ప్రచార సమగ్ర నివేదిక').replace(/^[^\u0C00-\u0C7F]+/, '').trim();
+    const dateLine = (fromD === toD)
+      ? `            *తేదీ: ${fStr}*`
+      : `   *తేదీ: ${fStr} నుండి ${tStr}*`;
+
+    const lines = [
+      `🌺 *శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద* 🌺`,
+      `           *యోగేశ్వరుల వారి దివ్య*`,
+      `           🌼 *ఆశీస్సులతో...* 🌼`,
+      ``,
+      `                *త్రైతశకము-${yearVal}*`,
+      `              *ప్రబోధ సేవా సమితి*`,
+      `               *ఇందూ జ్ఞాన వేదిక*`,
+      `                 *బొబ్బిలి శాఖ*`,
+      `━━━━━━━━━━━━━━━━━━`,
+      `          *${heading}*`,
+      dateLine,
+      `━━━━━━━━━━━━━━━━━━`
+    ];
+
+    let totBooks = 0, totAmt = 0;
+
+    list.forEach((p, idx) => {
+      totBooks += Number(p.totalBooks) || 0;
+      totAmt += Number(p.totalAmount) || 0;
+
+      const dTag = (fromD !== toD) ? ` (${(typeof formatIndDate === 'function') ? formatIndDate(p.date) : p.date})` : '';
+      lines.push(`\n*${idx + 1}. గ్రామం: ${p.village}*${dTag}`);
+      if (p.mandal) {
+        lines.push(`   మండలం: ${p.mandal}`);
+      }
+
+      (p.items || []).forEach(it => {
+        lines.push(`  • ${it.name}`);
+        lines.push(`        ${it.qty} × ₹${it.price} = ₹${it.amount}`);
+      });
+
+      lines.push(`  👉 *మొత్తం: ${p.totalBooks} గ్రంథాలు | ₹${p.totalAmount}*`);
+    });
+
+    lines.push(`\n━━━━━━━━━━━━━━━━━━`);
+    lines.push(`🏘️ *మొత్తం గ్రామాలు: ${list.length}*`);
+    lines.push(`📚 *మొత్తం గ్రంథాలు: ${totBooks}*`);
+    lines.push(`💰 *మొత్తం విలువ: ₹${totAmt}*`);
+    lines.push(`━━━━━━━━━━━━━━━━━━`);
+
+    return lines.join('\n');
+  };
+})();
+</script>
