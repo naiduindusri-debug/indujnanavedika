@@ -1593,7 +1593,8 @@ window.IV_BOOKS_PART2 = [
 
       const note = document.getElementById('iv-lock-note');
       const mBtn = document.getElementById('ivMasterBtn');
-      
+      if (lockedNum && lockedNum.trim().length >= 4) {
+
         if (note) {
           note.style.background = '#ECFDF5';
           note.style.color = '#065F46';
