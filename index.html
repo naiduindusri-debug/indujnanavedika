@@ -6834,3 +6834,128 @@ window.IV_BOOKS_PART1 = [
   };
 })();
 </script>
+<!-- === EDITABLE EVENT TITLE + TWO TIMING BOXES + FULL YEAR NAME === -->
+<script>
+(function() {
+  // 1. పంచాంగం విండోలో 'శీర్షిక + నుండి + వరకు' బాక్సులు ఏర్పాటు చేయడం
+  function setupEditableEventBoxes() {
+    const panModal = document.getElementById('modal-panchangam');
+    if (!panModal) return;
+
+    const oldFrom = document.getElementById('pan-aar-from');
+    const oldSingle = document.getElementById('pan-aaraadhana-time');
+    const targetInp = oldFrom || oldSingle;
+
+    if (targetInp && !document.getElementById('pan-aar-title')) {
+      const grp = targetInp.closest('.form-group');
+      if (grp) {
+        grp.innerHTML = `
+          <label class="form-label" style="color:#B45309;">🪔 కార్యక్రమం శీర్షిక & సమయం (అవసరమైన రోజు మాత్రమే)</label>
+          <input type="text" id="pan-aar-title" class="form-control" value="ఈరోజు ఆరాధనా సమయం" placeholder="ఉదా: ఈరోజు ఆరాధనా సమయం / పండుగ సమయం" style="margin-bottom:7px;">
+          <div class="form-row-2">
+            <input type="text" id="pan-aar-from" class="form-control" placeholder="నుండి (ఉదా: ఉదయం 06:30)">
+            <input type="text" id="pan-aar-to" class="form-control" placeholder="వరకు (ఉదా: ఉదయం 06:40)">
+          </div>
+        `;
+        return;
+      }
+    }
+
+    if (!document.getElementById('pan-aar-title')) {
+      const msgInp = document.getElementById('pan-msg');
+      const msgGroup = msgInp ? msgInp.closest('.form-group') : null;
+      if (!msgGroup) return;
+      const boxDiv = document.createElement('div');
+      boxDiv.className = 'form-group';
+      boxDiv.innerHTML = `
+        <label class="form-label" style="color:#B45309;">🪔 కార్యక్రమం శీర్షిక & సమయం (అవసరమైన రోజు మాత్రమే)</label>
+        <input type="text" id="pan-aar-title" class="form-control" value="ఈరోజు ఆరాధనా సమయం" placeholder="ఉదా: ఈరోజు ఆరాధనా సమయం / పండుగ సమయం" style="margin-bottom:7px;">
+        <div class="form-row-2">
+          <input type="text" id="pan-aar-from" class="form-control" placeholder="నుండి (ఉదా: ఉదయం 06:30)">
+          <input type="text" id="pan-aar-to" class="form-control" placeholder="వరకు (ఉదా: ఉదయం 06:40)">
+        </div>
+      `;
+      msgGroup.insertAdjacentElement('afterend', boxDiv);
+    }
+  }
+
+  setupEditableEventBoxes();
+  setTimeout(setupEditableEventBoxes, 300);
+
+  // 2. వాట్సాప్ మెసేజ్ తయారీ (పూర్తి సంవత్సరం పేరు + మీరు రాసిన శీర్షిక + స్ట్రెయిట్ Quote బాక్స్)
+  window.sharePanchangamText = function() {
+    const h = appData.header || {};
+    const dRaw = document.getElementById('pan-date')?.value || getTodayISO();
+    const d = formatIndDate(dRaw);
+
+    const telDays = ['ఆదివారం', 'సోమవారం', 'మంగళవారం', 'బుధవారం', 'గురువారం', 'శుక్రవారం', 'శనివారం'];
+    const dObj = new Date(dRaw + 'T00:00:00');
+    const dayName = isNaN(dObj.getTime()) ? '' : telDays[dObj.getDay()];
+
+    // 'సంవత్సరం' అని పూర్తిగా వచ్చేలా చేయడం
+    let yearVal = (document.getElementById('pan-year')?.value || '').trim();
+    if (yearVal && !yearVal.endsWith('సంవత్సరం')) {
+      yearVal = yearVal + ' సంవత్సరం';
+    }
+    if (!yearVal) yearVal = '-';
+
+    const rutuvuParts = (document.getElementById('pan-rutuvu')?.value || '').split('•').map(s => s.trim());
+    const masamParts = (document.getElementById('pan-masam')?.value || '').split('•').map(s => s.trim());
+    const tithiParts = (document.getElementById('pan-tithi')?.value || '').split('•').map(s => s.trim());
+    const customQuote = (document.getElementById('pan-msg')?.value || '').trim();
+
+    const aarTitle = (document.getElementById('pan-aar-title')?.value || '').trim() || 'ఈరోజు ఆరాధనా సమయం';
+    const aarFrom = (document.getElementById('pan-aar-from')?.value || '').trim();
+    const aarTo = (document.getElementById('pan-aar-to')?.value || '').trim();
+
+    if (customQuote) localStorage.setItem('iv_saved_pan_quote', customQuote);
+
+    const sp = n => '\u2800'.repeat(n);
+
+    const lines = [
+      `🌺 *శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద* 🌺`,
+      `${sp(5)}*యోగేశ్వరుల వారి దివ్య*`,
+      `${sp(5)}🌼 *ఆశీస్సులతో...* 🌼`,
+      ``,
+      `${sp(8)}*${h.top || 'త్రైతశకము-48'}*`,
+      `${sp(7)}*${h.samithi || 'ప్రబోధ సేవా సమితి'}*`,
+      `${sp(7)}*${h.title || 'ఇందూ జ్ఞాన వేదిక'}*`,
+      `${sp(8)}*${h.sub || 'బొబ్బిలి శాఖ'}*`,
+      ``,
+      `${sp(2)}📜 *నేటి పంచాంగ వివరాలు* 📜`,
+      `${sp(5)}━━━━━━━━━━━━━━`,
+      `${sp(6)}*తేదీ: ${d}*`,
+      `${sp(13)}*${dayName}*`,
+      ``,
+      `*సంవత్సరం :* ${yearVal}`,
+      `*ఆయనం     :* ${rutuvuParts[0] || '-'}`,
+      `*ఋతువు     :* ${rutuvuParts[1] || '-'}`,
+      `*మాసం      :* ${masamParts[0] || '-'}`,
+      `*పక్షం       :* ${masamParts[1] || '-'}`,
+      `*తిథి        :* ${tithiParts[0] || '-'}`,
+      `*నక్షత్రం     :* ${tithiParts[1] || '-'}`
+    ];
+
+    if (aarFrom || aarTo) {
+      const timeRange = (aarFrom && aarTo)
+        ? `${aarFrom} నుండి — ${aarTo} వరకు`
+        : (aarFrom ? `${aarFrom} నుండి` : `${aarTo} వరకు`);
+      lines.push(``);
+      lines.push(`${sp(3)}🪔 *${aarTitle}*`);
+      lines.push(`━━━━━━━━━━━━━━━━━━`);
+      lines.push(`> ⏰ *${timeRange}*`);
+      lines.push(`━━━━━━━━━━━━━━━━━━`);
+    } else {
+      lines.push(`━━━━━━━━━━━━━━━━━━`);
+    }
+
+    if (customQuote) {
+      lines.push(`${sp(2)}*"${customQuote}"*`);
+    }
+    lines.push(`${sp(11)}🌼 🙏🙏🙏 🌼`);
+
+    closeModal('modal-panchangam');
+    showReportText(lines.join('\n'));
+  };
+})();
+</script>
