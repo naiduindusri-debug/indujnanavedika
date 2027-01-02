@@ -6715,3 +6715,38 @@ setInterval(function() {
   };
 })();
 </script>
+<script>
+setInterval(function() {
+  const modal = document.querySelector('.modal-overlay.open');
+  if (!modal || !modal.textContent.includes('గ్రంథము మార్చు')) return;
+
+  const now = new Date();
+  const todayISO = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  let raw = {};
+  try { raw = JSON.parse(localStorage.getItem('indu_jnana_vedika_v2') || '{}'); } catch (e) {}
+  const todayList = (raw.pracharam || []).filter(p => String(p.date || '').trim().slice(0, 10) === todayISO);
+
+  const editBtns = Array.from(modal.querySelectorAll('button')).filter(b => b.textContent.includes('మార్చు'));
+  editBtns.forEach((btn, idx) => {
+    const rec = todayList[idx];
+    if (!rec || btn.parentElement.querySelector('.iv-del-rec-btn')) return;
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'iv-del-rec-btn';
+    delBtn.textContent = '🗑️';
+    delBtn.style.cssText = 'background:#DC2626;color:#fff;border:none;border-radius:8px;padding:7px 10px;font-size:14px;font-weight:900;margin-left:6px;cursor:pointer;';
+    delBtn.onclick = function(ev) {
+      ev.stopPropagation();
+      raw.pracharam = (raw.pracharam || []).filter(p => String(p.id) !== String(rec.id));
+      localStorage.setItem('indu_jnana_vedika_v2', JSON.stringify(raw));
+      if (typeof appData !== 'undefined') appData.pracharam = raw.pracharam;
+      if (typeof refreshAllUI === 'function') refreshAllUI();
+      if (typeof pushToCloud === 'function') pushToCloud(true);
+      btn.closest('div[style*="border"]')?.remove() || btn.parentElement.remove();
+      if (typeof showAlert === 'function') showAlert('ఎంట్రీ తొలగించబడింది!', 'success');
+    };
+    btn.parentElement.appendChild(delBtn);
+  });
+}, 250);
+</script>
