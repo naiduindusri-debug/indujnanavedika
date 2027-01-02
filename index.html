@@ -6602,3 +6602,24 @@ document.addEventListener('click', function(e) {
   }
 }, true);
 </script>
+<script>
+setTimeout(function() {
+  let raw = {};
+  try { raw = JSON.parse(localStorage.getItem('indu_jnana_vedika_v2') || '{}'); } catch (e) {}
+  if (Array.isArray(raw.pracharam)) {
+    let changed = false;
+    raw.pracharam.forEach(p => {
+      if (p.date === '2027-01-02' && (p.village.includes('చల్లారపువలస') || p.village.includes('రంగరాయపురం'))) {
+        p.date = '2027-01-01';
+        changed = true;
+      }
+    });
+    if (changed) {
+      localStorage.setItem('indu_jnana_vedika_v2', JSON.stringify(raw));
+      if (typeof appData !== 'undefined') appData.pracharam = raw.pracharam;
+      if (typeof refreshAllUI === 'function') refreshAllUI();
+      if (typeof pushToCloud === 'function') pushToCloud(true);
+    }
+  }
+}, 2500);
+</script>
