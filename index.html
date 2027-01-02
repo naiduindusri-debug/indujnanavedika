@@ -6444,3 +6444,85 @@ window.IV_BOOKS_PART1 = [
   };
 })();
 </script>
+<script>
+(function() {
+  function runStrictTodayReport(e) {
+    if (e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+
+    const now = new Date();
+    const todayISO = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+
+    // appData మరియు localStorage రెండింటి నుండి డేటా తీసుకోవడం
+    let src = (typeof appData !== 'undefined' && Array.isArray(appData.pracharam))
+      ? appData
+      : JSON.parse(localStorage.getItem('indu_jnana_vedika_v2') || '{}');
+
+    const allList = Array.isArray(src.pracharam) ? src.pracharam : [];
+    const todayOnly = allList.filter(p => String(p.date || '').trim().slice(0, 10) === todayISO);
+
+    if (todayOnly.length === 0) {
+      if (typeof showAlert === 'function') {
+        showAlert('ఈరోజు ప్రచారం చేయలేదు!', 'error');
+      }
+      return;
+    }
+
+    const h = src.header || {};
+    const yearVal = String(h.top || '48').replace(/[^0-9]/g, '') || '48';
+    const dp = todayISO.split('-');
+    const indDate = `${dp[2]}-${dp[1]}-${dp[0]}`;
+
+    const lines = [
+      `🌺 *శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద* 🌺`,
+      `           *యోగేశ్వరుల వారి దివ్య*`,
+      `           🌼 *ఆశీస్సులతో...* 🌼`,
+      ``,
+      `                *త్రైతశకము-${yearVal}*`,
+      `              *ప్రబోధ సేవా సమితి*`,
+      `               *ఇందూ జ్ఞాన వేదిక*`,
+      `                 *బొబ్బిలి శాఖ*`,
+      `━━━━━━━━━━━━━━━━━━`,
+      `            *ప్రచార సమాచారము*`,
+      `            *తేదీ: ${indDate}*`,
+      `━━━━━━━━━━━━━━━━━━`
+    ];
+
+    let totBooks = 0, totAmt = 0;
+
+    todayOnly.forEach((p, idx) => {
+      totBooks += Number(p.totalBooks) || 0;
+      totAmt += Number(p.totalAmount) || 0;
+      lines.push(`\n*${idx + 1}. గ్రామం: ${p.village}*`);
+      if (p.mandal) lines.push(`   మండలం: ${p.mandal}`);
+      (p.items || []).forEach(it => {
+        lines.push(`  • ${it.name}`);
+        lines.push(`        ${it.qty} × ₹${it.price} = ₹${it.amount}`);
+      });
+      lines.push(`  👉 *మొత్తం: ${p.totalBooks} గ్రంథాలు | ₹${p.totalAmount}*`);
+    });
+
+    lines.push(`\n━━━━━━━━━━━━━━━━━━`);
+    lines.push(`🏘️ *మొత్తం గ్రామాలు: ${todayOnly.length}*`);
+    lines.push(`📚 *మొత్తం గ్రంథాలు: ${totBooks}*`);
+    lines.push(`💰 *మొత్తం విలువ: ₹${totAmt}*`);
+    lines.push(`━━━━━━━━━━━━━━━━━━`);
+
+    if (typeof closeModal === 'function') closeModal('modal-daily-picker');
+    if (typeof showReportText === 'function') {
+      showReportText(lines.join('\n'));
+    }
+  }
+
+  window.openDailyReportPicker = runStrictTodayReport;
+  window.generateDailyReport = runStrictTodayReport;
+
+  const btn = document.querySelector('button[onclick*="openDailyReportPicker"]');
+  if (btn) {
+    btn.removeAttribute('onclick');
+    btn.addEventListener('click', runStrictTodayReport, true);
+  }
+})();
+</script>
