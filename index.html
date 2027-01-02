@@ -7188,3 +7188,23 @@ setInterval(function() {
   };
 })();
 </script>
+<script>
+(function() {
+  const btns = Array.from(document.querySelectorAll('button')).filter(b =>
+    (b.textContent || '').includes('ఇందూ జ్ఞాన ధర్మ ప్రచారం') ||
+    (b.getAttribute('onclick') || '').includes('DharmaReport')
+  );
+  btns.forEach(oldB => {
+    const freshB = oldB.cloneNode(true);
+    freshB.removeAttribute('onclick');
+    oldB.parentNode.replaceChild(freshB, oldB);
+    freshB.addEventListener('click', function(ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (typeof window.openDharmaReportModal === 'function') {
+        window.openDharmaReportModal();
+      }
+    });
+  });
+})();
+</script>
