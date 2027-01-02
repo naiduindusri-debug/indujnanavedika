@@ -6602,3 +6602,11 @@ document.addEventListener('click', function(e) {
   }
 }, true);
 </script>
+<script>
+setInterval(function() {
+  const ta = document.getElementById('report-text-area');
+  if (ta && ta.value.includes('యోగీశ్వరులకు')) {
+    ta.value = ta.value.replace(/యోగీశ్వరులకు/g, 'గురుదేవులకు');
+  }
+}, 300);
+</script>
