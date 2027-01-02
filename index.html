@@ -5990,3 +5990,20 @@ window.IV_BOOKS_PART1 = [
   };
 })();
 </script>
+<!-- === FIX WHATSAPP BUTTON LINK (WORKING wa.me URL) === -->
+<script>
+(function() {
+  const brokenOpen = window.open;
+  window.open = function(url, target, features) {
+    if (typeof url === 'string' && (url.includes('wa.me') || url.includes('whatsapp.com'))) {
+      const ta = document.querySelector('textarea');
+      if (ta && ta.value && ta.value.includes('🌼')) {
+        // సరైన వాట్సాప్ లింక్: wa.me/?text=
+        window.location.href = 'https://wa.me' + encodeURIComponent(ta.value);
+        return null;
+      }
+    }
+    return brokenOpen.call(this, url, target, features);
+  };
+})();
+</script>
