@@ -6563,3 +6563,172 @@ setInterval(function() {
   }
 }, 400);
 </script>
+<!-- === MANDIRAM REPORT: STRICT TRAITA SIDDHANTA GITA ONLY + MEMBERS BOX + GURUDEVULAKU === -->
+<div class="modal-overlay" id="iv-mandir-mem-modal" style="z-index:99999;">
+  <div class="modal-box" style="max-width:360px;padding:0;overflow:hidden;border:2.5px solid #F59E0B;">
+    <div style="background:linear-gradient(135deg,#130D66,#1E168A);padding:12px 15px;border-bottom:3px solid #F59E0B;display:flex;justify-content:space-between;align-items:center;">
+      <span style="color:#FFFFFF;font-size:15px;font-weight:900;">👥 సభ్యుల సంఖ్య</span>
+      <button type="button" class="modal-close" onclick="closeModal('iv-mandir-mem-modal')">×</button>
+    </div>
+    <div style="padding:16px 14px;background:linear-gradient(180deg,#FFFBEB 0%,#FFFFFF 100%);">
+      <div style="font-size:14px;font-weight:900;color:#1E1B4B;margin-bottom:8px;text-align:center;">ఈరోజు ప్రచారంలో పాల్గొన్న సభ్యులు ఎంతమంది?</div>
+      <input type="number" id="iv-mm-count" class="form-control" min="1" max="99" placeholder="సంఖ్య వేయండి (ఉదా: 12)" style="text-align:center;font-size:20px;font-weight:900;margin-bottom:14px;">
+      <button type="button" class="btn btn-success" style="width:100%;padding:12px;font-size:15px;" onclick="confirmAndBuildMandirReport()">🌹 నివేదిక తయారు చేయండి</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  function getTodayDateISO() {
+    const now = new Date();
+    return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  }
+
+  function formatAlignedBlock(boldLabel, itemsArr, indentSpaces) {
+    if (!itemsArr || !itemsArr.length) return '';
+    const pad = ' '.repeat(indentSpaces);
+    if (itemsArr.length === 1) return `*${boldLabel}* ${itemsArr[0]}`;
+    const out = [`*${boldLabel}* ${itemsArr[0]},`];
+    for (let i = 1; i < itemsArr.length; i++) {
+      out.push(`${pad}${itemsArr[i]}${i < itemsArr.length - 1 ? ',' : ''}`);
+    }
+    return out.join('\n');
+  }
+
+  document.addEventListener('click', function(e) {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const txt = btn.textContent || '';
+    if (!txt.includes('ఇందూ జ్ఞాన ధర్మ ప్రచారం') && !(btn.getAttribute('onclick') || '').includes('DharmaReport')) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    const todayISO = getTodayDateISO();
+    let src = (typeof appData !== 'undefined' && Array.isArray(appData.pracharam))
+      ? appData
+      : JSON.parse(localStorage.getItem('indu_jnana_vedika_v2') || '{}');
+
+    const todayList = (src.pracharam || []).filter(p => String(p.date || '').trim().slice(0, 10) === todayISO);
+    if (!todayList.length) {
+      if (typeof showAlert === 'function') showAlert('ఈరోజు ప్రచారం చేయలేదు!', 'error');
+      return;
+    }
+
+    const cntInp = document.getElementById('iv-mm-count');
+    if (cntInp) cntInp.value = '';
+    if (typeof openModal === 'function') openModal('iv-mandir-mem-modal');
+    setTimeout(() => cntInp?.focus(), 100);
+  }, true);
+
+  window.confirmAndBuildMandirReport = function() {
+    const todayISO = getTodayDateISO();
+    const cnt = parseInt(document.getElementById('iv-mm-count')?.value, 10) || 0;
+    if (cnt <= 0) {
+      if (typeof showAlert === 'function') showAlert('సభ్యుల సంఖ్య తప్పనిసరిగా వేయండి!', 'error');
+      return;
+    }
+
+    let src = (typeof appData !== 'undefined' && Array.isArray(appData.pracharam))
+      ? appData
+      : JSON.parse(localStorage.getItem('indu_jnana_vedika_v2') || '{}');
+
+    const todayList = (src.pracharam || []).filter(p => String(p.date || '').trim().slice(0, 10) === todayISO);
+    if (!todayList.length) {
+      if (typeof showAlert === 'function') showAlert('ఈరోజు ప్రచారం చేయలేదు!', 'error');
+      return;
+    }
+
+    const h = src.header || {};
+    const topYear = h.top || 'త్రైతశకము-48';
+    const samithi = h.samithi || 'ప్రబోధ సేవా సమితి';
+    const title = h.title || 'ఇందూ జ్ఞాన వేదిక';
+    const branch = h.sub || 'బొబ్బిలి శాఖ';
+
+    const telDays = ['ఆదివారం', 'సోమవారం', 'మంగళవారం', 'బుధవారం', 'గురువారం', 'శుక్రవారం', 'శనివారం'];
+    const dObj = new Date(todayISO + 'T00:00:00');
+    const dayName = isNaN(dObj.getTime()) ? '' : telDays[dObj.getDay()];
+
+    // కేవలం 'త్రైత సిద్ధాంత భగవద్గీత' మాత్రమే భగవద్గీతల సంఖ్యలో లెక్కింపు (ప్రథమ దైవగ్రంథము భగవద్గీత కలవదు!)
+    let traitaGitaCount = 0;
+    let totalBooks = 0;
+    todayList.forEach(p => {
+      (p.items || []).forEach(it => {
+        const q = Number(it.qty) || 0;
+        const bName = (it.name || '').trim();
+        totalBooks += q;
+        if (bName.includes('త్రైత సిద్ధాంత భగవద్గీత')) {
+          traitaGitaCount += q;
+        }
+      });
+    });
+
+    const allVillages = [...new Set(todayList.map(p => (p.village || '').trim()).filter(Boolean))];
+    const mandalMap = {};
+    const districtSet = new Set();
+    todayList.forEach(p => {
+      const mName = (p.mandal || '').trim() || 'ఇతర మండలం';
+      const vName = (p.village || '').trim();
+      const dName = (p.district || '').trim();
+      if (!mandalMap[mName]) mandalMap[mName] = new Set();
+      if (vName) mandalMap[mName].add(vName);
+      if (dName) districtSet.add(dName);
+    });
+
+    const dp = todayISO.split('-');
+    const fStr = `${dp[2]}-${dp[1]}-${dp[0]}`;
+    const pad2 = n => String(n).padStart(2, '0');
+    const baseCommittee = branch.replace(/\s*శాఖ\s*$/, '').trim();
+
+    const lines = [
+      `🌺 *శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద* 🌺`,
+      `           *యోగేశ్వరుల వారి దివ్య*`,
+      `           🌼 *ఆశీస్సులతో...* 🌼`,
+      ``,
+      `                *${topYear}*`,
+      `              *${samithi}*`,
+      `               *${title}*`,
+      `                 *${branch}*`,
+      ``,
+      `   🌹 *ఇందూ జ్ఞాన ధర్మ ప్రచారం* 🌹`,
+      `        ━━━━━━━━━━━━━━`,
+      `            *తేదీ: ${fStr}*`,
+      `                 *(${dayName})*`,
+      ``,
+      `*సభ్యుల సంఖ్య     : ${pad2(cnt)}*`,
+      `*భగవద్గీతలు       : ${pad2(traitaGitaCount)}*`,
+      `*రోజుల సంఖ్య      : 01*`,
+      `*మొత్తం గ్రంథములు  : ${pad2(totalBooks)}*`,
+      `*ప్రచార గ్రామములు  : ${pad2(allVillages.length)}*`
+    ];
+
+    Object.keys(mandalMap).forEach(m => {
+      lines.push(`\n*మండలం :* ${m}`);
+      lines.push(formatAlignedBlock('గ్రామాలు :', [...mandalMap[m]], 17));
+    });
+
+    const distArr = [...districtSet];
+    if (distArr.length) lines.push(`\n${formatAlignedBlock('జిల్లా :', distArr, 11)}`);
+
+    const commArr = baseCommittee.split(',').map(x => x.trim()).filter(Boolean);
+    lines.push(formatAlignedBlock('కమిటీలు :', commArr, 17));
+
+    lines.push(`━━━━━━━━━━━━━━━━━━`);
+    lines.push(``);
+    lines.push(`మాకు ఈ మహత్తర ధర్మ ప్రచార సేవా భాగ్యాన్ని ప్రసాదించిన గురుదేవులకు అనంత కోటి`);
+    lines.push(`          *పాదాభివందనములు...*`);
+    lines.push(`              🌼 🙏🙏🙏 🌼`);
+
+    if (typeof closeModal === 'function') closeModal('iv-mandir-mem-modal');
+    if (typeof showReportText === 'function') showReportText(lines.join('\n'));
+  };
+
+  window.openDharmaReportModal = function() {
+    const cntInp = document.getElementById('iv-mm-count');
+    if (cntInp) cntInp.value = '';
+    if (typeof openModal === 'function') openModal('iv-mandir-mem-modal');
+  };
+  window.generateDharmaReport = window.openDharmaReportModal;
+})();
+</script>
