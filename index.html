@@ -6438,3 +6438,146 @@ window.IV_BOOKS_PART1 = [
   }, true);
 })();
 </script>
+<!-- === PANCHANGAM HD CARD APK/WEBVIEW DOWNLOAD & SHARE FIX === -->
+<script>
+(function() {
+  window.downloadPanchangamHDCard = function() {
+    const c = document.createElement('canvas');
+    c.width = 1080;
+    c.height = 1350;
+    const ctx = c.getContext('2d');
+
+    const g = ctx.createLinearGradient(0, 0, 0, 1350);
+    g.addColorStop(0, '#130D66');
+    g.addColorStop(1, '#1E168A');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 1080, 1350);
+
+    ctx.strokeStyle = '#F59E0B';
+    ctx.lineWidth = 18;
+    ctx.strokeRect(36, 36, 1008, 1278);
+
+    const h = appData.header || {};
+    const dRaw = document.getElementById('pan-date')?.value || getTodayISO();
+    const d = formatIndDate(dRaw);
+    const telDays = ['ఆదివారం', 'సోమవారం', 'మంగళవారం', 'బుధవారం', 'గురువారం', 'శుక్రవారం', 'శనివారం'];
+    const dObj = new Date(dRaw + 'T00:00:00');
+    const dayName = isNaN(dObj.getTime()) ? '' : telDays[dObj.getDay()];
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#FDE68A';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.fillText('🌺 శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద యోగేశ్వరుల వారి దివ్య ఆశీస్సులతో... 🌺', 540, 115);
+
+    ctx.fillStyle = '#7DD3FC';
+    ctx.font = 'bold 34px sans-serif';
+    ctx.fillText(h.top || 'త్రైతశకము-48', 540, 180);
+
+    ctx.fillStyle = '#86EFAC';
+    ctx.font = 'bold 44px sans-serif';
+    ctx.fillText(h.samithi || 'ప్రబోధ సేవా సమితి', 540, 245);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 64px sans-serif';
+    ctx.fillText(h.title || 'ఇందూ జ్ఞాన వేదిక', 540, 330);
+
+    ctx.fillStyle = '#FBBF24';
+    ctx.font = 'bold 38px sans-serif';
+    ctx.fillText(h.sub || 'బొబ్బిలి శాఖ', 540, 395);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.1)';
+    ctx.fillRect(85, 445, 910, 565);
+
+    ctx.fillStyle = '#FDE047';
+    ctx.font = 'bold 42px sans-serif';
+    ctx.fillText(`📅 తేదీ: ${d} (${dayName})`, 540, 520);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 36px sans-serif';
+    ctx.fillText(document.getElementById('pan-year')?.value || '', 540, 605);
+    ctx.fillText(document.getElementById('pan-rutuvu')?.value || '', 540, 690);
+    ctx.fillText(document.getElementById('pan-masam')?.value || '', 540, 775);
+
+    ctx.fillStyle = '#86EFAC';
+    ctx.fillText(document.getElementById('pan-tithi')?.value || '', 540, 860);
+
+    const quote = (document.getElementById('pan-msg')?.value || '').trim();
+    if (quote) {
+      localStorage.setItem('iv_saved_pan_quote', quote);
+      ctx.fillStyle = '#FBBF24';
+      ctx.font = 'bold 34px sans-serif';
+      if (quote.length > 38) {
+        const mid = quote.lastIndexOf(' ', Math.floor(quote.length / 2));
+        ctx.fillText(mid > 0 ? quote.slice(0, mid) : quote.slice(0, 38), 540, 1085);
+        ctx.fillText(mid > 0 ? quote.slice(mid + 1) : quote.slice(38), 540, 1135);
+      } else {
+        ctx.fillText(quote, 540, 1110);
+      }
+    }
+
+    ctx.fillStyle = '#FDE68A';
+    ctx.font = 'bold 38px sans-serif';
+    ctx.fillText('🌼 🙏🙏🙏 🌼', 540, 1220);
+
+    // Data URL (APK & Browser రెండింటిలోనూ పనిచేసే పద్ధతి)
+    const dataUrl = c.toDataURL('image/png', 1.0);
+    const fileName = `Panchangam_${d}.png`;
+
+    // 1. ముందుగా డైరెక్ట్ Data URL డౌన్‌లోడ్ ప్రయత్నించడం
+    try {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } catch (e) {}
+
+    // 2. APK లో డౌన్‌లోడ్ బ్లాక్ అయితే, కార్డు స్క్రీన్‌పై చూపించి షేర్/సేవ్ బటన్ ఇవ్వడం
+    let prevModal = document.getElementById('iv-pan-card-preview');
+    if (!prevModal) {
+      prevModal = document.createElement('div');
+      prevModal.id = 'iv-pan-card-preview';
+      prevModal.className = 'modal-overlay';
+      prevModal.style.zIndex = '100005';
+      prevModal.innerHTML = `
+        <div class="modal-box" style="max-width:420px;text-align:center;">
+          <div class="modal-header">
+            <div class="modal-title">🖼️ నేటి పంచాంగం HD కార్డు</div>
+            <button type="button" class="modal-close" onclick="closeModal('iv-pan-card-preview')">×</button>
+          </div>
+          <div style="font-size:12px;font-weight:800;color:#059669;margin-bottom:8px;">
+            ఫోటోపై 2 సెకన్లు నొక్కి పట్టుకుని "Download Image" నొక్కండి లేదా కింది బటన్ వాడండి:
+          </div>
+          <img id="iv-pan-img-tag" style="width:100%;border-radius:10px;border:2px solid #F59E0B;margin-bottom:10px;" />
+          <div class="btn-stack">
+            <a id="iv-pan-dl-btn" class="btn btn-panchang" style="text-decoration:none;">⬇️ గ్యాలరీలో సేవ్ చేయండి</a>
+            <button type="button" id="iv-pan-share-btn" class="btn btn-success">📲 వాట్సాప్‌లో ఇమేజ్ పంపండి</button>
+          </div>
+        </div>`;
+      document.body.appendChild(prevModal);
+    }
+
+    document.getElementById('iv-pan-img-tag').src = dataUrl;
+    const dlBtn = document.getElementById('iv-pan-dl-btn');
+    dlBtn.href = dataUrl;
+    dlBtn.download = fileName;
+
+    document.getElementById('iv-pan-share-btn').onclick = async function() {
+      try {
+        const res = await fetch(dataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], fileName, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'నేటి పంచాంగం HD కార్డు' });
+          return;
+        }
+      } catch (err) {}
+      showAlert('ఫోటోపై 2 సెకన్లు నొక్కి పట్టుకుని Save Image నొక్కండి!', 'error');
+    };
+
+    openModal('iv-pan-card-preview');
+    showAlert('HD పంచాంగం కార్డు సిద్ధమైంది!');
+  };
+})();
+</script>
