@@ -6725,3 +6725,112 @@ window.IV_BOOKS_PART1 = [
   };
 })();
 </script>
+<!-- === FINAL AARAADHANA 4-SIDED BOX (FROM - TO) + EXACT CENTERING === -->
+<script>
+(function() {
+  // 1. పంచాంగం విండోలో 'నుండి — వరకు' రెండు టైమింగ్ బాక్సులు ఏర్పాటు చేయడం
+  function setupTwoAaraadhanaInputs() {
+    const existingOld = document.getElementById('pan-aaraadhana-time');
+    if (existingOld) {
+      const grp = existingOld.closest('.form-group');
+      if (grp) {
+        grp.innerHTML = `
+          <label class="form-label" style="color:#B45309;">🪔 ఈరోజు ఆరాధనా సమయం (నుండి — వరకు)</label>
+          <div class="form-row-2">
+            <input type="text" id="pan-aar-from" class="form-control" placeholder="నుండి (ఉదా: ఉదయం 06:12)">
+            <input type="text" id="pan-aar-to" class="form-control" placeholder="వరకు (ఉదా: ఉదయం 06:36)">
+          </div>
+        `;
+        return;
+      }
+    }
+
+    if (!document.getElementById('pan-aar-from')) {
+      const msgInp = document.getElementById('pan-msg');
+      const msgGroup = msgInp ? msgInp.closest('.form-group') : null;
+      if (!msgGroup) return;
+      const boxDiv = document.createElement('div');
+      boxDiv.className = 'form-group';
+      boxDiv.innerHTML = `
+        <label class="form-label" style="color:#B45309;">🪔 ఈరోజు ఆరాధనా సమయం (నుండి — వరకు)</label>
+        <div class="form-row-2">
+          <input type="text" id="pan-aar-from" class="form-control" placeholder="నుండి (ఉదా: ఉదయం 06:12)">
+          <input type="text" id="pan-aar-to" class="form-control" placeholder="వరకు (ఉదా: ఉదయం 06:36)">
+        </div>
+      `;
+      msgGroup.insertAdjacentElement('afterend', boxDiv);
+    }
+  }
+
+  setupTwoAaraadhanaInputs();
+  setTimeout(setupTwoAaraadhanaInputs, 300);
+
+  // 2. వాట్సాప్ మెసేజ్‌లో నాలుగు వైపులా కలిసిన బాక్స్ + కచ్చితమైన సెంటరింగ్
+  window.sharePanchangamText = function() {
+    const h = appData.header || {};
+    const dRaw = document.getElementById('pan-date')?.value || getTodayISO();
+    const d = formatIndDate(dRaw);
+
+    const telDays = ['ఆదివారం', 'సోమవారం', 'మంగళవారం', 'బుధవారం', 'గురువారం', 'శుక్రవారం', 'శనివారం'];
+    const dObj = new Date(dRaw + 'T00:00:00');
+    const dayName = isNaN(dObj.getTime()) ? '' : telDays[dObj.getDay()];
+
+    let yearVal = (document.getElementById('pan-year')?.value || '').trim();
+    yearVal = yearVal.replace(/\s*నామ\s*సంవత్సరం\s*$/i, ' నామ').replace(/\s*సంవత్సరం\s*$/i, '').trim() || '-';
+
+    const rutuvuParts = (document.getElementById('pan-rutuvu')?.value || '').split('•').map(s => s.trim());
+    const masamParts = (document.getElementById('pan-masam')?.value || '').split('•').map(s => s.trim());
+    const tithiParts = (document.getElementById('pan-tithi')?.value || '').split('•').map(s => s.trim());
+    const customQuote = (document.getElementById('pan-msg')?.value || '').trim();
+
+    const aarFrom = (document.getElementById('pan-aar-from')?.value || '').trim();
+    const aarTo = (document.getElementById('pan-aar-to')?.value || '').trim();
+
+    if (customQuote) localStorage.setItem('iv_saved_pan_quote', customQuote);
+
+    const sp = n => '\u2800'.repeat(n);
+
+    const lines = [
+      `🌺 *శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద* 🌺`,
+      `${sp(5)}*యోగేశ్వరుల వారి దివ్య*`,
+      `${sp(5)}🌼 *ఆశీస్సులతో...* 🌼`,
+      ``,
+      `${sp(8)}*${h.top || 'త్రైతశకము-48'}*`,
+      `${sp(7)}*${h.samithi || 'ప్రబోధ సేవా సమితి'}*`,
+      `${sp(7)}*${h.title || 'ఇందూ జ్ఞాన వేదిక'}*`,
+      `${sp(8)}*${h.sub || 'బొబ్బిలి శాఖ'}*`,
+      ``,
+      `${sp(2)}📜 *నేటి పంచాంగ వివరాలు* 📜`,
+      `${sp(5)}━━━━━━━━━━━━━━`,
+      `${sp(6)}*తేదీ: ${d}*`,
+      `${sp(9)}*${dayName}*`,
+      ``,
+      `*సంవత్సరం :* ${yearVal}`,
+      `*ఆయనం     :* ${rutuvuParts[0] || '-'}`,
+      `*ఋతువు     :* ${rutuvuParts[1] || '-'}`,
+      `*మాసం      :* ${masamParts[0] || '-'}`,
+      `*పక్షం       :* ${masamParts[1] || '-'}`,
+      `*తిథి        :* ${tithiParts[0] || '-'}`,
+      `*నక్షత్రం     :* ${tithiParts[1] || '-'}`
+    ];
+
+    // ఆరాధనా సమయం వేసిన రోజు మాత్రమే 4 వైపులా కలిసిన బాక్స్ వస్తుంది
+    if (aarFrom || aarTo) {
+      lines.push(``);
+      lines.push(`${sp(2)}🪔 *ఈరోజు ఆరాధనా సమయం* 🪔`);
+      lines.push(`${sp(1)}┏━━━━━━━━━━━━━━━━━┓`);
+      if (aarFrom) lines.push(`${sp(1)}┃${sp(2)}*${aarFrom} నుండి*${sp(2)}┃`);
+      if (aarTo) lines.push(`${sp(1)}┃${sp(2)}*${aarTo} వరకు*${sp(2)}┃`);
+      lines.push(`${sp(1)}┗━━━━━━━━━━━━━━━━━┛`);
+    } else {
+      lines.push(`━━━━━━━━━━━━━━━━━━`);
+    }
+
+    if (customQuote) lines.push(`*"${customQuote}"*`);
+    lines.push(`${sp(7)}🌼 🙏🙏🙏 🌼`);
+
+    closeModal('modal-panchangam');
+    showReportText(lines.join('\n'));
+  };
+})();
+</script>
