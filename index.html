@@ -6101,3 +6101,137 @@ window.IV_BOOKS_PART1 = [
   };
 })();
 </script>
+<!-- === PANCHANGAM NEW DESIGN + REAL HD CARD DOWNLOAD === -->
+<script>
+(function() {
+  window.sharePanchangamText = function() {
+    const h = appData.header || {};
+    const dRaw = document.getElementById('pan-date')?.value || getTodayISO();
+    const d = formatIndDate(dRaw);
+
+    const telDays = ['ఆదివారం', 'సోమవారం', 'మంగళవారం', 'బుధవారం', 'గురువారం', 'శుక్రవారం', 'శనివారం'];
+    const dObj = new Date(dRaw + 'T00:00:00');
+    const dayName = isNaN(dObj.getTime()) ? '' : telDays[dObj.getDay()];
+
+    const yearVal = (document.getElementById('pan-year')?.value || '').trim() || '-';
+    const rutuvuParts = (document.getElementById('pan-rutuvu')?.value || '').split('•').map(s => s.trim());
+    const masamParts = (document.getElementById('pan-masam')?.value || '').split('•').map(s => s.trim());
+    const tithiParts = (document.getElementById('pan-tithi')?.value || '').split('•').map(s => s.trim());
+    const customQuote = (document.getElementById('pan-msg')?.value || '').trim();
+
+    if (customQuote) localStorage.setItem('iv_saved_pan_quote', customQuote);
+
+    const lines = [
+      `🌺 *శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద* 🌺`,
+      `           *యోగేశ్వరుల వారి దివ్య*`,
+      `           🌼 *ఆశీస్సులతో...* 🌼`,
+      ``,
+      `                *${h.top || 'త్రైతశకము-48'}*`,
+      `              *${h.samithi || 'ప్రబోధ సేవా సమితి'}*`,
+      `               *${h.title || 'ఇందూ జ్ఞాన వేదిక'}*`,
+      `                 *${h.sub || 'బొబ్బిలి శాఖ'}*`,
+      `━━━━━━━━━━━━━━━━━━`,
+      `    📜 *నేటి పంచాంగ వివరాలు* 📜`,
+      `━━━━━━━━━━━━━━━━━━`,
+      `            *తేదీ: ${d}*`,
+      `                 *(${dayName})*`,
+      ``,
+      `*సంవత్సరం :* ${yearVal}`,
+      `*ఆయనం     :* ${rutuvuParts[0] || '-'}`,
+      `*ఋతువు     :* ${rutuvuParts[1] || '-'}`,
+      `*మాసం      :* ${masamParts[0] || '-'}`,
+      `*పక్షం       :* ${masamParts[1] || '-'}`,
+      `*తిథి        :* ${tithiParts[0] || '-'}`,
+      `*నక్షత్రం     :* ${tithiParts[1] || '-'}`,
+      `━━━━━━━━━━━━━━━━━━`
+    ];
+
+    if (customQuote) lines.push(`*"${customQuote}"*`);
+    lines.push(`              🌼 🙏🙏🙏 🌼`);
+
+    closeModal('modal-panchangam');
+    showReportText(lines.join('\n'));
+  };
+
+  window.downloadPanchangamHDCard = function() {
+    const c = document.createElement('canvas');
+    c.width = 1080; c.height = 1350;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, 1350);
+    g.addColorStop(0, '#130D66'); g.addColorStop(1, '#1E168A');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1350);
+
+    ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 18;
+    ctx.strokeRect(36, 36, 1008, 1278);
+
+    const h = appData.header || {};
+    const dRaw = document.getElementById('pan-date')?.value || getTodayISO();
+    const d = formatIndDate(dRaw);
+    const telDays = ['ఆదివారం', 'సోమవారం', 'మంగళవారం', 'బుధవారం', 'గురువారం', 'శుక్రవారం', 'శనివారం'];
+    const dObj = new Date(dRaw + 'T00:00:00');
+    const dayName = isNaN(dObj.getTime()) ? '' : telDays[dObj.getDay()];
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#FDE68A'; ctx.font = 'bold 28px sans-serif';
+    ctx.fillText('🌺 శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద యోగేశ్వరుల వారి దివ్య ఆశీస్సులతో... 🌺', 540, 115);
+    ctx.fillStyle = '#7DD3FC'; ctx.font = 'bold 34px sans-serif';
+    ctx.fillText(h.top || 'త్రైతశకము-48', 540, 180);
+    ctx.fillStyle = '#86EFAC'; ctx.font = 'bold 44px sans-serif';
+    ctx.fillText(h.samithi || 'ప్రబోధ సేవా సమితి', 540, 245);
+    ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 64px sans-serif';
+    ctx.fillText(h.title || 'ఇందూ జ్ఞాన వేదిక', 540, 330);
+    ctx.fillStyle = '#FBBF24'; ctx.font = 'bold 38px sans-serif';
+    ctx.fillText(h.sub || 'బొబ్బిలి శాఖ', 540, 395);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.1)';
+    ctx.fillRect(85, 445, 910, 565);
+
+    ctx.fillStyle = '#FDE047'; ctx.font = 'bold 42px sans-serif';
+    ctx.fillText(`📅 తేదీ: ${d} (${dayName})`, 540, 520);
+
+    ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 36px sans-serif';
+    ctx.fillText(document.getElementById('pan-year')?.value || '', 540, 605);
+    ctx.fillText(document.getElementById('pan-rutuvu')?.value || '', 540, 690);
+    ctx.fillText(document.getElementById('pan-masam')?.value || '', 540, 775);
+    ctx.fillStyle = '#86EFAC';
+    ctx.fillText(document.getElementById('pan-tithi')?.value || '', 540, 860);
+
+    const quote = (document.getElementById('pan-msg')?.value || '').trim();
+    if (quote) {
+      localStorage.setItem('iv_saved_pan_quote', quote);
+      ctx.fillStyle = '#FBBF24'; ctx.font = 'bold 34px sans-serif';
+      if (quote.length > 38) {
+        const mid = quote.lastIndexOf(' ', Math.floor(quote.length / 2));
+        ctx.fillText(mid > 0 ? quote.slice(0, mid) : quote.slice(0, 38), 540, 1085);
+        ctx.fillText(mid > 0 ? quote.slice(mid + 1) : quote.slice(38), 540, 1135);
+      } else {
+        ctx.fillText(quote, 540, 1110);
+      }
+    }
+    ctx.fillStyle = '#FDE68A'; ctx.font = 'bold 38px sans-serif';
+    ctx.fillText('🌼 🙏🙏🙏 🌼', 540, 1220);
+
+    c.toBlob(async function(blob) {
+      if (!blob) return showAlert('కార్డు తయారీలో లోపం!', 'error');
+      const fileName = `Panchangam_${d}.png`;
+      const file = new File([blob], fileName, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: 'నేటి పంచాంగం' });
+          return;
+        } catch (err) { if (err && err.name === 'AbortError') return; }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = fileName;
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+      showAlert('HD కార్డు డౌన్‌లోడ్ అయింది!');
+    }, 'image/png');
+  };
+
+  const savedQ = localStorage.getItem('iv_saved_pan_quote');
+  const msgInp = document.getElementById('pan-msg');
+  if (savedQ && msgInp) msgInp.value = savedQ;
+})();
+</script>
