@@ -5428,3 +5428,117 @@ window.IV_BOOKS_PART1 = [
   setTimeout(applyCanvasHeaderNow, 750);
 })();
 </script>
+<!-- === CLEAR GOLDEN SUNBURST RAYS AROUND DIYA FLAMES === -->
+<script>
+(function() {
+  function drawCrispRaysDiya() {
+    const c = document.createElement('canvas');
+    c.width = 96;
+    c.height = 108;
+    c.style.cssText = 'width:48px; height:54px; display:block; margin:auto;';
+    const ctx = c.getContext('2d');
+    const cx = 48;
+    const fy = 28; // జ్యోతి కేంద్ర బిందువు
+
+    // 1. జ్యోతి చుట్టూ సూర్య కిరణాల లాగా స్పష్టమైన బంగారు కాంతి కిరణాలు (9 Rays)
+    const angles = [-155, -130, -108, -90, -72, -50, -25];
+    angles.forEach((deg, idx) => {
+      const rad = (deg * Math.PI) / 180;
+      const rStart = 12;
+      const rEnd = (idx % 2 === 1) ? 25 : 21; // ఒకటి పొడవు, ఒకటి చిన్న కిరణం
+      const x1 = cx + Math.cos(rad) * rStart;
+      const y1 = fy + Math.sin(rad) * rStart;
+      const x2 = cx + Math.cos(rad) * rEnd;
+      const y2 = fy + Math.sin(rad) * rEnd;
+
+      ctx.strokeStyle = (idx % 2 === 1) ? '#FEF08A' : '#FBBF24';
+      ctx.lineWidth = (idx % 2 === 1) ? 2.4 : 1.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    });
+
+    // 2. జ్యోతి (ఒత్తు)
+    ctx.fillStyle = '#FDE047';
+    ctx.beginPath();
+    ctx.moveTo(cx, 14);
+    ctx.bezierCurveTo(cx + 7.5, 22, cx + 8.5, 30, cx, 36);
+    ctx.bezierCurveTo(cx - 8.5, 30, cx - 7.5, 22, cx, 14);
+    ctx.fill();
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(cx, 19.5);
+    ctx.bezierCurveTo(cx + 3.8, 24, cx + 4.2, 29, cx, 33);
+    ctx.bezierCurveTo(cx - 4.2, 29, cx - 3.8, 24, cx, 19.5);
+    ctx.fill();
+
+    // 3. ఇత్తడి ప్రమిద & పీఠం
+    const brass = ctx.createLinearGradient(14, 0, 82, 0);
+    brass.addColorStop(0, '#92400E');
+    brass.addColorStop(0.35, '#FDE047');
+    brass.addColorStop(0.68, '#F59E0B');
+    brass.addColorStop(1, '#78350F');
+
+    ctx.fillStyle = brass;
+    ctx.beginPath();
+    ctx.moveTo(15, 39);
+    ctx.quadraticCurveTo(cx, 51, 81, 39);
+    ctx.lineTo(71, 61);
+    ctx.quadraticCurveTo(cx, 72, 25, 61);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#78350F';
+    ctx.beginPath();
+    ctx.ellipse(cx, 39.5, 32, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#D97706';
+    ctx.beginPath();
+    ctx.ellipse(cx, 40, 27, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = brass;
+    ctx.beginPath();
+    ctx.moveTo(39, 66);
+    ctx.lineTo(57, 66);
+    ctx.lineTo(60, 78);
+    ctx.lineTo(36, 78);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(25, 78);
+    ctx.lineTo(71, 78);
+    ctx.lineTo(77, 88);
+    ctx.lineTo(19, 88);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#B45309';
+    ctx.fillRect(16, 88, 64, 6);
+
+    return c;
+  }
+
+  function updateLampsWithCrispRays() {
+    const lBox = document.getElementById('hdr-lamp-l');
+    const rBox = document.getElementById('hdr-lamp-r');
+    if (lBox) {
+      lBox.innerHTML = '';
+      lBox.appendChild(drawCrispRaysDiya());
+    }
+    if (rBox) {
+      rBox.innerHTML = '';
+      rBox.appendChild(drawCrispRaysDiya());
+    }
+  }
+
+  updateLampsWithCrispRays();
+  setTimeout(updateLampsWithCrispRays, 400);
+  setTimeout(updateLampsWithCrispRays, 900);
+})();
+</script>
