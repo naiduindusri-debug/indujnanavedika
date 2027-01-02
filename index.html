@@ -6527,109 +6527,57 @@ window.IV_BOOKS_PART1 = [
 })();
 </script>
 <script>
-document.addEventListener('click', function(e) {
-  const btn = e.target.closest('button');
-  if (!btn || !btn.textContent.includes('ఈరోజు ప్రచార సమాచారము')) return;
-
-  e.preventDefault();
-  e.stopImmediatePropagation();
-
-  const now = new Date();
-  const todayISO = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-
-  let raw = {};
-  try { raw = JSON.parse(localStorage.getItem('indu_jnana_vedika_v2') || '{}'); } catch (err) {}
-  const list = Array.isArray(raw.pracharam) ? raw.pracharam : [];
-  const todayOnly = list.filter(p => String(p.date || '').trim().slice(0, 10) === todayISO);
-
-  if (todayOnly.length === 0) {
-    const toast = document.getElementById('indu-universal-toast');
-    const txt = document.getElementById('toast-text');
-    const ico = document.getElementById('toast-icon');
-    if (toast && txt) {
-      txt.textContent = 'ఈరోజు ప్రచారం చేయలేదు!';
-      toast.className = 'show toast-error';
-      if (ico) ico.textContent = '!';
-      setTimeout(() => { toast.className = ''; }, 2500);
-    }
-    return;
-  }
-
-  const h = raw.header || {};
-  const yearVal = String(h.top || '48').replace(/[^0-9]/g, '') || '48';
-  const dp = todayISO.split('-');
-  const indDate = `${dp[2]}-${dp[1]}-${dp[0]}`;
-
-  const lines = [
-    `🌺 *శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద* 🌺`,
-    `           *యోగేశ్వరుల వారి దివ్య*`,
-    `           🌼 *ఆశీస్సులతో...* 🌼`,
-    ``,
-    `                *త్రైతశకము-${yearVal}*`,
-    `              *ప్రబోధ సేవా సమితి*`,
-    `               *ఇందూ జ్ఞాన వేదిక*`,
-    `                 *బొబ్బిలి శాఖ*`,
-    `━━━━━━━━━━━━━━━━━━`,
-    `            *ప్రచార సమాచారము*`,
-    `            *తేదీ: ${indDate}*`,
-    `━━━━━━━━━━━━━━━━━━`
-  ];
-
-  let totBooks = 0, totAmt = 0;
-  todayOnly.forEach((p, idx) => {
-    totBooks += Number(p.totalBooks) || 0;
-    totAmt += Number(p.totalAmount) || 0;
-    lines.push(`\n*${idx + 1}. గ్రామం: ${p.village}*`);
-    if (p.mandal) lines.push(`   మండలం: ${p.mandal}`);
-    (p.items || []).forEach(it => {
-      lines.push(`  • ${it.name}`);
-      lines.push(`        ${it.qty} × ₹${it.price} = ₹${it.amount}`);
-    });
-    lines.push(`  👉 *మొత్తం: ${p.totalBooks} గ్రంథాలు | ₹${p.totalAmount}*`);
-  });
-
-  lines.push(`\n━━━━━━━━━━━━━━━━━━`);
-  lines.push(`🏘️ *మొత్తం గ్రామాలు: ${todayOnly.length}*`);
-  lines.push(`📚 *మొత్తం గ్రంథాలు: ${totBooks}*`);
-  lines.push(`💰 *మొత్తం విలువ: ₹${totAmt}*`);
-  lines.push(`━━━━━━━━━━━━━━━━━━`);
-
-  const ta = document.getElementById('report-text-area');
-  const mod = document.getElementById('modal-report-preview');
-  if (ta && mod) {
-    ta.value = lines.join('\n');
-    mod.classList.add('open');
-  }
-}, true);
-</script>
-<script>
-setInterval(function() {
-  const ta = document.getElementById('report-text-area');
-  if (ta && ta.value.includes('యోగీశ్వరులకు')) {
-    ta.value = ta.value.replace(/యోగీశ్వరులకు/g, 'గురుదేవులకు');
-  }
-}, 300);
-</script>
-<!-- === SAME-DAY SAME-VILLAGE AUTO-MERGE + DELETE BUTTON IN EDIT MODAL === -->
-<script>
 (function() {
   function normVill(s) {
     return String(s || '').trim().replace(/\s+/g, ' ');
   }
 
-  // 1. ఒకే రోజు ఒకే ఊరు పేరు మీద సేవ్ చేస్తే పాత రికార్డులోనే గ్రంథాలు కలిపేయడం (Merge)
-  const origSavePracharam = window.savePracharam;
+  // 1. '#edit-today-list' తెరుచుకోగానే ప్రతి ఊరు పక్కన '🗑️' డిలీట్ బటన్ జత చేయడం
+  const listEl = document.getElementById('edit-today-list');
+  if (listEl) {
+    new MutationObserver(function() {
+      const rows = listEl.querySelectorAll('.edit-village-row');
+      rows.forEach(row => {
+        if (row.querySelector('.iv-del-row-btn')) return;
+        const clickStr = row.getAttribute('onclick') || '';
+        const match = clickStr.match(/openEditVillageDetail\(['"]([^'"]+)['"]\)/);
+        if (!match) return;
+        const recId = match[1];
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'iv-del-row-btn';
+        delBtn.textContent = '🗑️';
+        delBtn.style.cssText = 'background:#DC2626;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:14px;font-weight:900;margin-left:8px;cursor:pointer;flex-shrink:0;';
+        delBtn.onclick = function(ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          let raw = (typeof appData !== 'undefined' && Array.isArray(appData.pracharam))
+            ? appData
+            : JSON.parse(localStorage.getItem('indu_jnana_vedika_v2') || '{}');
+          raw.pracharam = (raw.pracharam || []).filter(p => String(p.id) !== String(recId));
+          localStorage.setItem('indu_jnana_vedika_v2', JSON.stringify(raw));
+          if (typeof appData !== 'undefined') appData.pracharam = raw.pracharam;
+          row.remove();
+          if (typeof refreshAllUI === 'function') refreshAllUI();
+          if (typeof pushToCloud === 'function') pushToCloud(true);
+          if (typeof showAlert === 'function') showAlert('ఎంట్రీ తొలగించబడింది!', 'success');
+        };
+        row.appendChild(delBtn);
+      });
+    }).observe(listEl, { childList: true });
+  }
+
+  // 2. ఒకే రోజు ఒకే ఊరు పేరు మళ్ళీ సేవ్ చేస్తే పాత రికార్డులోనే గ్రంథాలు & విలువ కలపడం (Merge)
+  const origSave = window.savePracharam;
   window.savePracharam = function() {
-    const isEditing = Boolean(document.getElementById('pr-edit-id')?.value);
+    const isEdit = Boolean(document.getElementById('pr-edit-id')?.value);
     const vName = normVill(document.getElementById('pr-village')?.value);
     const dVal = (document.getElementById('pr-date')?.value || '').trim().slice(0, 10);
 
-    if (typeof origSavePracharam === 'function') {
-      origSavePracharam.apply(this, arguments);
-    }
+    if (typeof origSave === 'function') origSave.apply(this, arguments);
 
-    // కొత్త ఎంట్రీగా సేవ్ అయిన వెంటనే, అదే రోజు అదే ఊరి పేరు ఉంటే ఒకేదానిలో కలపడం
-    if (!isEditing && vName && dVal) {
+    if (!isEdit && vName && dVal) {
       let raw = (typeof appData !== 'undefined' && Array.isArray(appData.pracharam))
         ? appData
         : JSON.parse(localStorage.getItem('indu_jnana_vedika_v2') || '{}');
@@ -6643,18 +6591,16 @@ setInterval(function() {
         for (let i = 1; i < matches.length; i++) {
           const dup = matches[i];
           (dup.items || []).forEach(it => {
-            const existingIt = (mainRec.items || []).find(m => m.name === it.name && Number(m.price) === Number(it.price));
-            if (existingIt) {
-              existingIt.qty = (Number(existingIt.qty) || 0) + (Number(it.qty) || 0);
-              existingIt.amount = existingIt.qty * (Number(existingIt.price) || 0);
+            const ex = (mainRec.items || []).find(m => m.name === it.name && Number(m.price) === Number(it.price));
+            if (ex) {
+              ex.qty = (Number(ex.qty) || 0) + (Number(it.qty) || 0);
+              ex.amount = ex.qty * (Number(ex.price) || 0);
             } else {
               mainRec.items.push({ ...it });
             }
           });
           mainRec.totalBooks = (mainRec.items || []).reduce((s, x) => s + (Number(x.qty) || 0), 0);
           mainRec.totalAmount = (mainRec.items || []).reduce((s, x) => s + (Number(x.amount) || 0), 0);
-          if (dup.mandal && !mainRec.mandal) mainRec.mandal = dup.mandal;
-          if (dup.district && !mainRec.district) mainRec.district = dup.district;
         }
         const dupIds = new Set(matches.slice(1).map(x => x.id));
         raw.pracharam = raw.pracharam.filter(p => !dupIds.has(p.id));
@@ -6666,87 +6612,12 @@ setInterval(function() {
     }
   };
 
-  // 2. 'గ్రంథము మార్చు (ఈరోజు)' పాప్-అప్‌లో ప్రతి ఊరు పక్కన '🗑️ డిలీట్' బటన్ జత చేయడం
-  window.deleteTodayVillageEntry = function(recId) {
-    let raw = (typeof appData !== 'undefined' && Array.isArray(appData.pracharam))
-      ? appData
-      : JSON.parse(localStorage.getItem('indu_jnana_vedika_v2') || '{}');
-
-    raw.pracharam = (raw.pracharam || []).filter(p => String(p.id) !== String(recId));
-    localStorage.setItem('indu_jnana_vedika_v2', JSON.stringify(raw));
-    if (typeof appData !== 'undefined') appData.pracharam = raw.pracharam;
-    if (typeof refreshAllUI === 'function') refreshAllUI();
-    if (typeof pushToCloud === 'function') pushToCloud(true);
-    if (typeof showAlert === 'function') showAlert('ఎంట్రీ తొలగించబడింది!', 'success');
-
-    // పాప్-అప్ లిస్టును మళ్ళీ రిఫ్రెష్ చేయడం
-    if (typeof openEditTodayBooksModal === 'function') openEditTodayBooksModal();
-  };
-
-  const origOpenEditModal = window.openEditTodayBooksModal;
-  window.openEditTodayBooksModal = function() {
-    if (typeof origOpenEditModal === 'function') origOpenEditModal.apply(this, arguments);
-    setTimeout(function() {
-      const modal = document.getElementById('modal-edit-today-books') || document.querySelector('.modal-overlay.open');
-      if (!modal) return;
-      const now = new Date();
-      const todayISO = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-      let raw = (typeof appData !== 'undefined' && Array.isArray(appData.pracharam))
-        ? appData
-        : JSON.parse(localStorage.getItem('indu_jnana_vedika_v2') || '{}');
-      const todayList = (raw.pracharam || []).filter(p => String(p.date || '').trim().slice(0, 10) === todayISO);
-
-      const editBtns = Array.from(modal.querySelectorAll('button')).filter(b => b.textContent.includes('మార్చు'));
-      editBtns.forEach((btn, idx) => {
-        const rec = todayList[idx];
-        if (!rec || btn.parentElement.querySelector('.iv-del-rec-btn')) return;
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.className = 'iv-del-rec-btn';
-        delBtn.innerHTML = '🗑️';
-        delBtn.style.cssText = 'background:#DC2626;color:#fff;border:none;border-radius:8px;padding:7px 10px;font-size:14px;font-weight:900;margin-left:6px;cursor:pointer;';
-        delBtn.onclick = function(ev) {
-          ev.stopPropagation();
-          deleteTodayVillageEntry(rec.id);
-        };
-        btn.parentElement.appendChild(delBtn);
-      });
-    }, 60);
-  };
+  // 3. 'యోగీశ్వరులకు' బదులు 'గురుదేవులకు' అని మార్చడం
+  setInterval(function() {
+    const ta = document.getElementById('report-text-area');
+    if (ta && ta.value.includes('యోగీశ్వరులకు')) {
+      ta.value = ta.value.replace(/యోగీశ్వరులకు/g, 'గురుదేవులకు');
+    }
+  }, 300);
 })();
-</script>
-<script>
-setInterval(function() {
-  const modal = document.querySelector('.modal-overlay.open');
-  if (!modal || !modal.textContent.includes('గ్రంథము మార్చు')) return;
-
-  const now = new Date();
-  const todayISO = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-  let raw = {};
-  try { raw = JSON.parse(localStorage.getItem('indu_jnana_vedika_v2') || '{}'); } catch (e) {}
-  const todayList = (raw.pracharam || []).filter(p => String(p.date || '').trim().slice(0, 10) === todayISO);
-
-  const editBtns = Array.from(modal.querySelectorAll('button')).filter(b => b.textContent.includes('మార్చు'));
-  editBtns.forEach((btn, idx) => {
-    const rec = todayList[idx];
-    if (!rec || btn.parentElement.querySelector('.iv-del-rec-btn')) return;
-
-    const delBtn = document.createElement('button');
-    delBtn.type = 'button';
-    delBtn.className = 'iv-del-rec-btn';
-    delBtn.textContent = '🗑️';
-    delBtn.style.cssText = 'background:#DC2626;color:#fff;border:none;border-radius:8px;padding:7px 10px;font-size:14px;font-weight:900;margin-left:6px;cursor:pointer;';
-    delBtn.onclick = function(ev) {
-      ev.stopPropagation();
-      raw.pracharam = (raw.pracharam || []).filter(p => String(p.id) !== String(rec.id));
-      localStorage.setItem('indu_jnana_vedika_v2', JSON.stringify(raw));
-      if (typeof appData !== 'undefined') appData.pracharam = raw.pracharam;
-      if (typeof refreshAllUI === 'function') refreshAllUI();
-      if (typeof pushToCloud === 'function') pushToCloud(true);
-      btn.closest('div[style*="border"]')?.remove() || btn.parentElement.remove();
-      if (typeof showAlert === 'function') showAlert('ఎంట్రీ తొలగించబడింది!', 'success');
-    };
-    btn.parentElement.appendChild(delBtn);
-  });
-}, 250);
 </script>
