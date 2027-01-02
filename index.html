@@ -7057,3 +7057,134 @@ window.IV_BOOKS_PART1 = [
   setTimeout(forceBindPanBtn, 300);
 })();
 </script>
+<!-- === ONLY TWO CLEAN EMPTY BOXES (NO PRESET TEXT) + EXACT CENTER === -->
+<script>
+(function() {
+  localStorage.removeItem('iv_saved_pan_quote');
+
+  // 1. పాత ఎక్స్ట్రా బాక్సులన్నీ తీసేసి, సొంత పేర్లు లేని 2 ఖాళీ బాక్సులు మాత్రమే ఉంచడం
+  function buildTwoCleanEmptyBoxes() {
+    const panModal = document.getElementById('modal-panchangam');
+    if (!panModal) return;
+
+    // పాత బాక్సులన్నీ తొలగించడం
+    ['pan-msg', 'pan-aar-title', 'pan-aar-from', 'pan-aar-to', 'pan-aaraadhana-time'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        const grp = el.closest('.form-group');
+        if (grp) grp.remove();
+      }
+    });
+
+    if (document.getElementById('iv-ev-heading')) return;
+
+    const shareBtn = panModal.querySelector('button.btn-success');
+    const targetParent = shareBtn ? shareBtn.closest('.btn-stack') : panModal.querySelector('.modal-box');
+    if (!targetParent) return;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'form-group';
+    wrap.innerHTML = `
+      <label class="form-label" style="color:#B45309;">🪔 ప్రత్యేక కార్యక్రమం / పర్వదినం (అవసరమైతే రాయండి)</label>
+      <input type="text" id="iv-ev-heading" class="form-control" value="" placeholder="శీర్షిక రాయండి..." style="margin-bottom:8px;">
+      <input type="text" id="iv-ev-detail" class="form-control" value="" placeholder="సమయం లేదా విశేషం రాయండి...">
+    `;
+
+    if (shareBtn && shareBtn.closest('.btn-stack')) {
+      targetParent.insertAdjacentElement('beforebegin', wrap);
+    } else {
+      targetParent.appendChild(wrap);
+    }
+  }
+
+  buildTwoCleanEmptyBoxes();
+  setTimeout(buildTwoCleanEmptyBoxes, 300);
+
+  // 2. ఏ అక్షరాలు రాసినా కచ్చితంగా కార్డు మధ్యలోకి జరిపే ఫార్ములా
+  function centerLine(text, cardWidthUnits = 34) {
+    const clean = text.replace(/\*/g, '').trim();
+    let width = 0;
+    for (const ch of clean) {
+      width += /[\u0C00-\u0C7F]/.test(ch) ? 1.45 : 0.85;
+    }
+    const padCount = Math.max(0, Math.round((cardWidthUnits - width) / 2));
+    return '\u2800'.repeat(padCount) + text;
+  }
+
+  window.sharePanchangamText = function() {
+    const h = appData.header || {};
+    const dRaw = document.getElementById('pan-date')?.value || getTodayISO();
+    const d = formatIndDate(dRaw);
+
+    const telDays = ['ఆదివారం', 'సోమవారం', 'మంగళవారం', 'బుధవారం', 'గురువారం', 'శుక్రవారం', 'శనివారం'];
+    const dObj = new Date(dRaw + 'T00:00:00');
+    const dayName = isNaN(dObj.getTime()) ? '' : telDays[dObj.getDay()];
+
+    let yearVal = (document.getElementById('pan-year')?.value || '').trim();
+    if (yearVal && !yearVal.endsWith('సంవత్సరం')) {
+      yearVal = yearVal + ' సంవత్సరం';
+    }
+    if (!yearVal) yearVal = '-';
+
+    const rutuvuParts = (document.getElementById('pan-rutuvu')?.value || '').split('•').map(s => s.trim());
+    const masamParts = (document.getElementById('pan-masam')?.value || '').split('•').map(s => s.trim());
+    const tithiParts = (document.getElementById('pan-tithi')?.value || '').split('•').map(s => s.trim());
+
+    const evHeading = (document.getElementById('iv-ev-heading')?.value || '').trim();
+    const evDetail = (document.getElementById('iv-ev-detail')?.value || '').trim();
+
+    const lines = [
+      `🌺 *శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద* 🌺`,
+      centerLine(`*యోగేశ్వరుల వారి దివ్య*`),
+      centerLine(`🌼 *ఆశీస్సులతో...* 🌼`),
+      ``,
+      centerLine(`*${h.top || 'త్రైతశకము-48'}*`),
+      centerLine(`*${h.samithi || 'ప్రబోధ సేవా సమితి'}*`),
+      centerLine(`*${h.title || 'ఇందూ జ్ఞాన వేదిక'}*`),
+      centerLine(`*${h.sub || 'బొబ్బిలి శాఖ'}*`),
+      ``,
+      centerLine(`📜 *నేటి పంచాంగ వివరాలు* 📜`),
+      centerLine(`━━━━━━━━━━━━━━`),
+      centerLine(`*తేదీ: ${d}*`),
+      centerLine(`*${dayName}*`),
+      ``,
+      `*సంవత్సరం :* ${yearVal}`,
+      `*ఆయనం     :* ${rutuvuParts[0] || '-'}`,
+      `*ఋతువు     :* ${rutuvuParts[1] || '-'}`,
+      `*మాసం      :* ${masamParts[0] || '-'}`,
+      `*పక్షం       :* ${masamParts[1] || '-'}`,
+      `*తిథి        :* ${tithiParts[0] || '-'}`,
+      `*నక్షత్రం     :* ${tithiParts[1] || '-'}`
+    ];
+
+    if (evHeading || evDetail) {
+      lines.push(``);
+      if (evHeading) {
+        lines.push(centerLine(`🪔 *${evHeading}*`));
+      }
+      lines.push(centerLine(`━━━━━━━━━━━━━━━━━━`));
+      if (evDetail) {
+        lines.push(centerLine(`*${evDetail}*`));
+        lines.push(centerLine(`━━━━━━━━━━━━━━━━━━`));
+      }
+    } else {
+      lines.push(centerLine(`━━━━━━━━━━━━━━━━━━`));
+    }
+
+    lines.push(centerLine(`🌼 🙏🙏🙏 🌼`));
+
+    closeModal('modal-panchangam');
+    showReportText(lines.join('\n'));
+  };
+
+  const btn = document.querySelector('#modal-panchangam button.btn-success');
+  if (btn) {
+    btn.removeAttribute('onclick');
+    btn.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.sharePanchangamText();
+    };
+  }
+})();
+</script>
