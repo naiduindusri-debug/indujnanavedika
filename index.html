@@ -5742,3 +5742,90 @@ window.IV_BOOKS_PART1 = [
   }, true);
 })();
 </script>
+<!-- === PERFECT CENTERED WHATSAPP REPORT: NO NAMES + CLEAN ALIGNED BOOK AMOUNTS === -->
+<script>
+(function() {
+  function formatPerfectWhatsAppReport(txt) {
+    if (!txt || typeof txt !== 'string') return txt;
+
+    // '1. గ్రామం:' ఎక్కడ మొదలవుతుందో అక్కడ విభజించడం
+    const splitMatch = txt.match(/\*?1\.\s*గ్రామం\s*:/);
+    if (!splitMatch) return txt;
+
+    const splitIdx = splitMatch.index;
+    const headerPart = txt.slice(0, splitIdx);
+    let bodyPart = txt.slice(splitIdx);
+
+    // 1. సంవత్సరం & తేదీని స్టార్ గుర్తులతో సంబంధం లేకుండా ఖచ్చితంగా పట్టుకోవడం
+    const yearMatch = headerPart.match(/త్రైతశకము-\d+/);
+    const yearStr = yearMatch ? yearMatch[0] : 'త్రైతశకము-48';
+
+    const dateMatch = headerPart.match(/తేదీ\s*:\s*\*?\s*([0-9]{1,2}[-/][0-9]{1,2}[-/][0-9]{2,4})/);
+    const dateStr = dateMatch ? dateMatch[1] : '';
+
+    const cleanHeader =
+      `🌺 *శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద* 🌺\n` +
+      `       *యోగేశ్వరుల వారి దివ్య*\n` +
+      `        🌼 *ఆశీస్సులతో...* 🌼\n\n` +
+      `              *${yearStr}*\n` +
+      `            *ప్రబోధ సేవా సమితి*\n` +
+      `             *ఇందూ జ్ఞాన వేదిక*\n` +
+      `               *బొబ్బిలి శాఖ*\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `          *ప్రచార సమాచారము*\n` +
+      `          *తేదీ: ${dateStr}*\n` +
+      `━━━━━━━━━━━━━━━━━━\n\n`;
+
+    // 2. గ్రామాల లిస్టులో వ్యక్తుల పేర్లు (పెద్ద: ... & ప్రచార సభ్యులు: ...) పూర్తిగా తొలగించడం
+    bodyPart = bodyPart
+      .replace(/^\s*👤\s*పెద్ద\s*:.*(?:\r?\n)?/gm, '')
+      .replace(/^\s*👥\s*ప్రచార\s*సభ్యులు.*(?:\r?\n)?/gm, '');
+
+    // 3. గ్రంథం పేరు పైన ఉండి, దాని కింది లైన్ కుడివైపున '3 × ₹100 = ₹300' విరిగిపోకుండా అమర్చడం
+    bodyPart = bodyPart.replace(
+      /^(\s*•\s*[^:\n]+?)\s*:\s*(\d+\s*×\s*₹?\d+\s*=\s*₹?\d+)\s*$/gm,
+      '$1\n        $2'
+    );
+
+    return cleanHeader + bodyPart.trim();
+  }
+
+  // A. వాట్సాప్ లింక్ ఓపెన్ అయ్యేటప్పుడు మార్చడం
+  const prevOpen = window.open;
+  window.open = function(url, target, features) {
+    if (typeof url === 'string' && (url.includes('wa.me') || url.includes('whatsapp.com'))) {
+      try {
+        const u = new URL(url);
+        const t = u.searchParams.get('text');
+        if (t && t.includes('ప్రబోధానంద')) {
+          u.searchParams.set('text', formatPerfectWhatsAppReport(t));
+          url = u.toString();
+        }
+      } catch (e) {}
+    }
+    return prevOpen.call(this, url, target, features);
+  };
+
+  // B. ఏదైనా <a href="https://wa.me..."> లింక్ ద్వారా వెళ్తున్నా & ప్రివ్యూ బాక్స్‌లో కూడా మార్చడం
+  document.addEventListener('click', function(e) {
+    const a = e.target.closest('a[href*="wa.me"], a[href*="whatsapp.com"]');
+    if (a) {
+      try {
+        const u = new URL(a.href);
+        const t = u.searchParams.get('text');
+        if (t && t.includes('ప్రబోధానంద')) {
+          u.searchParams.set('text', formatPerfectWhatsAppReport(t));
+          a.href = u.toString();
+        }
+      } catch (err) {}
+    }
+    setTimeout(() => {
+      document.querySelectorAll('textarea').forEach(ta => {
+        if (ta.value && ta.value.includes('ప్రబోధానంద') && ta.value.includes('గ్రామం')) {
+          ta.value = formatPerfectWhatsAppReport(ta.value);
+        }
+      });
+    }, 40);
+  }, true);
+})();
+</script>
