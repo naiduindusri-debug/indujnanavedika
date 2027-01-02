@@ -5542,3 +5542,62 @@ window.IV_BOOKS_PART1 = [
   setTimeout(updateLampsWithCrispRays, 900);
 })();
 </script>
+<!-- === WHATSAPP REPORT HEADER: FLOWERS ON EDGES + CENTERED TITLES === -->
+<script>
+(function() {
+  function formatWhatsAppReportHeader(txt) {
+    if (!txt || typeof txt !== 'string') return txt;
+
+    const oldPattern = /🙏?\s*\*?శ్రీ\s*శ్రీ\s*శ్రీ\s*ఆచార్య\s*ప్రబోధానంద[\s\S]*?బొబ్బిలి\s*శాఖ\*?/;
+    if (oldPattern.test(txt)) {
+      const yearMatch = txt.match(/త్రైతశకము-\d+/);
+      const yearStr = yearMatch ? yearMatch[0] : 'త్రైతశకము-48';
+
+      const newHeader =
+        `🌺 *శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద* 🌺\n` +
+        `   *యోగేశ్వరుల వారి దివ్య ఆశీస్సులతో...*\n` +
+        `             *${yearStr}*\n` +
+        `           *ప్రబోధ సేవా సమితి*\n` +
+        `      *ఇందూ జ్ఞాన వేదిక - బొబ్బిలి శాఖ*`;
+
+      return txt.replace(oldPattern, newHeader);
+    }
+    return txt;
+  }
+
+  // 1. వాట్సాప్ లింక్ (wa.me / whatsapp.com) ఓపెన్ అయ్యేటప్పుడు టెక్స్ట్ మార్చడం
+  const origOpen = window.open;
+  window.open = function(url, target, features) {
+    if (typeof url === 'string' && (url.includes('wa.me') || url.includes('whatsapp.com'))) {
+      try {
+        const u = new URL(url);
+        const rawText = u.searchParams.get('text');
+        if (rawText) {
+          u.searchParams.set('text', formatWhatsAppReportHeader(rawText));
+          url = u.toString();
+        }
+      } catch (e) {}
+    }
+    return origOpen.call(this, url, target, features);
+  };
+
+  // 2. రిపోర్ట్ జనరేట్ చేసే ఫంక్షన్ & టెక్స్ట్ బాక్స్‌లో కూడా ఇదే ఫార్మాట్ కనిపించేలా చేయడం
+  const origBuildRange = window.buildRangeReportText;
+  if (typeof origBuildRange === 'function') {
+    window.buildRangeReportText = function() {
+      const res = origBuildRange.apply(this, arguments);
+      return formatWhatsAppReportHeader(res);
+    };
+  }
+
+  function updateReportTextareas() {
+    document.querySelectorAll('textarea').forEach(ta => {
+      if (ta.value && ta.value.includes('శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద') && ta.value.includes('🙏')) {
+        ta.value = formatWhatsAppReportHeader(ta.value);
+      }
+    });
+  }
+
+  document.addEventListener('click', () => setTimeout(updateReportTextareas, 60));
+})();
+</script>
