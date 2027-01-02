@@ -6732,3 +6732,13 @@ setInterval(function() {
   window.generateDharmaReport = window.openDharmaReportModal;
 })();
 </script>
+<script>
+setInterval(function() {
+  const ta = document.getElementById('report-text-area');
+  if (ta && ta.value.includes('విజయనగరము')) {
+    ta.value = ta.value
+      .replace(/విజయనగరము/g, 'విజయనగరం')
+      .replace(/(\*జిల్లా :\*\s*విజయనగరం),\s*\n\s*విజయనగరం/g, '$1');
+  }
+}, 300);
+</script>
