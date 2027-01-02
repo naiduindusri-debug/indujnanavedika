@@ -6602,3 +6602,19 @@ document.addEventListener('click', function(e) {
   }
 }, true);
 </script>
+<script>
+(function() {
+  let raw = {};
+  try { raw = JSON.parse(localStorage.getItem('indu_jnana_vedika_v2') || '{}'); } catch (e) {}
+  if (Array.isArray(raw.pracharam)) {
+    raw.pracharam.forEach(p => {
+      // చల్లారపువలస & రంగరాయపురం నిన్నటివి (01-01-2027) గా మార్చడం
+      if (p.date === '2027-01-02' && (p.village.includes('చల్లారపువలస') || p.village.includes('రంగరాయపురం'))) {
+        p.date = '2027-01-01';
+      }
+    });
+    localStorage.setItem('indu_jnana_vedika_v2', JSON.stringify(raw));
+    if (typeof appData !== 'undefined') appData.pracharam = raw.pracharam;
+  }
+})();
+</script>
