@@ -6546,3 +6546,20 @@ window.IV_BOOKS_PART2 = [
 })();
 </script>
 
+<script>
+setInterval(function() {
+  const inp = document.getElementById('set-user-id');
+  const dArea = document.getElementById('ivDataArea');
+  if (inp) {
+    const val = (inp.value || '').trim();
+    if (val.length < 4 || val === 'null' || val === 'undefined') {
+      localStorage.removeItem('iv_locked_remember_num_v1');
+      inp.disabled = false;
+      inp.readOnly = false;
+      inp.style.pointerEvents = 'auto';
+      inp.style.opacity = '1';
+      if (dArea) dArea.classList.remove('locked');
+    }
+  }
+}, 400);
+</script>
