@@ -6546,3 +6546,12 @@ window.IV_BOOKS_PART2 = [
 })();
 </script>
 
+<script>
+(function() {
+  const v = (localStorage.getItem('iv_locked_remember_num_v1') || '').trim();
+  if (v.length < 4 || v === 'null' || v === 'undefined') {
+    localStorage.removeItem('iv_locked_remember_num_v1');
+    if (typeof renderSettingsUI === 'function') renderSettingsUI();
+  }
+})();
+</script>
