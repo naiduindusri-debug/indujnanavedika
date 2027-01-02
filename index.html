@@ -5192,3 +5192,239 @@ window.IV_BOOKS_PART1 = [
   setTimeout(applyCleanSimpleHeader, 150);
 })();
 </script>
+<!-- === 100% CANVAS & HTML OVERRIDE: BROAD RAY DIYAS + 2 LIGHT-RED FLOWERS + ARCH HEADER === -->
+<style>
+  @keyframes ivRayBlink {
+    0%, 100% { opacity: 0.78; transform: scale(0.96); }
+    50% { opacity: 1; transform: scale(1.06); }
+  }
+
+  /* 1. అర్థ చంద్రాకార నీలం హెడర్ */
+  header.app-header {
+    position: relative !important;
+    border-bottom-left-radius: 50% 34px !important;
+    border-bottom-right-radius: 50% 34px !important;
+    padding-top: 7px !important;
+    padding-bottom: 14px !important;
+    margin-bottom: 0 !important;
+    box-shadow: 0 5px 14px rgba(19, 13, 102, 0.25) !important;
+    overflow: hidden !important;
+  }
+
+  header.app-header .header-row {
+    align-items: center !important;
+    padding: 0 4px !important;
+    gap: 4px !important;
+  }
+
+  header.app-header .lamp-box {
+    width: 46px !important;
+    height: 54px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  /* స్వామి వారి పేరు అక్షరాలు విరిగిపోకుండా కొలత */
+  header.app-header .header-bless {
+    font-size: 10px !important;
+    line-height: 1.45 !important;
+    white-space: nowrap !important;
+  }
+
+  /* లేత ఎరుపు (Light Coral Red) 5-రేకుల పువ్వు — SVG లేకుండా స్వచ్ఛమైన CSS తో */
+  .iv-lr-flower {
+    display: inline-block;
+    position: relative;
+    width: 12px;
+    height: 12px;
+    vertical-align: middle;
+    margin: 0 4px;
+  }
+  .iv-lr-flower i {
+    position: absolute;
+    width: 5.5px;
+    height: 5.5px;
+    border-radius: 50%;
+    background: #FF6B6B;
+  }
+  .iv-lr-flower i:nth-child(1) { top: 0; left: 3.2px; }
+  .iv-lr-flower i:nth-child(2) { top: 2.5px; right: 0; background: #FF5252; }
+  .iv-lr-flower i:nth-child(3) { bottom: 0.5px; right: 1.2px; }
+  .iv-lr-flower i:nth-child(4) { bottom: 0.5px; left: 1.2px; background: #FF5252; }
+  .iv-lr-flower i:nth-child(5) { top: 2.5px; left: 0; }
+  .iv-lr-flower b {
+    position: absolute;
+    top: 3.8px;
+    left: 3.8px;
+    width: 4.4px;
+    height: 4.4px;
+    border-radius: 50%;
+    background: #FEF08A;
+    z-index: 2;
+  }
+
+  /* 2. హెడర్ కింద ఖాళీ స్థలంలోకి దిగిన 'డేటా భద్రపరచబడింది' చిన్న పిల్ బటన్ */
+  #cloud-sync-badge {
+    display: table !important;
+    width: auto !important;
+    max-width: 170px !important;
+    margin: 7px auto 5px auto !important;
+    padding: 2px 12px !important;
+    font-size: 10.5px !important;
+    line-height: 1.25 !important;
+    min-height: 19px !important;
+    border-radius: 999px !important;
+    box-shadow: 0 1px 4px rgba(5, 150, 105, 0.14) !important;
+  }
+</style>
+
+<script>
+(function() {
+  // HTML5 Canvas తో పొట్టి, వెడల్పాటి ఇత్తడి ప్రమిద దీపం + కిరణాల వెలుగు గీయడం
+  function drawBroadRayDiyaCanvas() {
+    const c = document.createElement('canvas');
+    c.width = 92;
+    c.height = 104;
+    c.style.cssText = 'width:46px; height:52px; display:block; margin:auto;';
+    const ctx = c.getContext('2d');
+
+    const cx = 46;
+
+    // 1. జ్యోతి చుట్టూ బంగారు కాంతి వలయం & కిరణాలు (Sunburst Rays)
+    const halo = ctx.createRadialGradient(cx, 26, 2, cx, 26, 23);
+    halo.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+    halo.addColorStop(0.45, 'rgba(254, 240, 138, 0.75)');
+    halo.addColorStop(0.8, 'rgba(245, 158, 11, 0.35)');
+    halo.addColorStop(1, 'rgba(234, 88, 12, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(cx, 26, 23, 0, Math.PI * 2);
+    ctx.fill();
+
+    // కాంతి కిరణాలు (7 Rays around the flame)
+    const rays = [,
+ ,
+ ,
+ ,
+ ,
+ ,
+      [67, 36, 61, 32]
+    ];
+    ctx.strokeStyle = '#FEF08A';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    rays.forEach(([x1, y1, x2, y2]) => {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    });
+
+    // 2. జ్యోతి (Flame)
+    ctx.fillStyle = '#FDE047';
+    ctx.beginPath();
+    ctx.moveTo(cx, 12);
+    ctx.bezierCurveTo(cx + 8, 21, cx + 9, 29, cx, 35);
+    ctx.bezierCurveTo(cx - 9, 29, cx - 8, 21, cx, 12);
+    ctx.fill();
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(cx, 18);
+    ctx.bezierCurveTo(cx + 4, 23, cx + 4.5, 28, cx, 32);
+    ctx.bezierCurveTo(cx - 4.5, 28, cx - 4, 23, cx, 18);
+    ctx.fill();
+
+    // ఇత్తడి రంగు గ్రేడియంట్
+    const brass = ctx.createLinearGradient(14, 0, 78, 0);
+    brass.addColorStop(0, '#92400E');
+    brass.addColorStop(0.35, '#FDE047');
+    brass.addColorStop(0.68, '#F59E0B');
+    brass.addColorStop(1, '#78350F');
+
+    // 3. వెడల్పాటి ఇత్తడి ప్రమిద (Broad Diya Bowl)
+    ctx.fillStyle = brass;
+    ctx.beginPath();
+    ctx.moveTo(14, 38);
+    ctx.quadraticCurveTo(cx, 50, 78, 38);
+    ctx.lineTo(68, 60);
+    ctx.quadraticCurveTo(cx, 71, 24, 60);
+    ctx.closePath();
+    ctx.fill();
+
+    // ప్రమిద పైభాగం నూనె అంచు
+    ctx.fillStyle = '#78350F';
+    ctx.beginPath();
+    ctx.ellipse(cx, 38.5, 31, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#D97706';
+    ctx.beginPath();
+    ctx.ellipse(cx, 39, 26, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 4. పొట్టి, కళాత్మకమైన పీఠం (Compact Pedestal)
+    ctx.fillStyle = brass;
+    ctx.beginPath();
+    ctx.moveTo(37, 65);
+    ctx.lineTo(55, 65);
+    ctx.lineTo(58, 77);
+    ctx.lineTo(34, 77);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(24, 77);
+    ctx.lineTo(68, 77);
+    ctx.lineTo(74, 87);
+    ctx.lineTo(18, 87);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#B45309';
+    ctx.fillRect(15, 87, 62, 6);
+
+    return c;
+  }
+
+  function applyCanvasHeaderNow() {
+    const hdr = document.querySelector('header.app-header');
+    const badge = document.getElementById('cloud-sync-badge');
+
+    // A. 'డేటా భద్రపరచబడింది' బటన్‌ను హెడర్ బయట కిందికి దింపడం
+    if (hdr && badge && badge.parentElement === hdr) {
+      hdr.insertAdjacentElement('afterend', badge);
+    }
+
+    // B. పాత SVG లు ఉంటే తీసేసి, 1వ లైన్ అటూ ఇటూ లేత ఎరుపు పువ్వులు + 2వ లైన్ చెదిరిపోకుండా పెట్టడం
+    const blessEl = document.querySelector('.header-bless');
+    if (blessEl) {
+      const flowerHtml = '<span class="iv-lr-flower"><i></i><i></i><i></i><i></i><i></i><b></b></span>';
+      const plain = (blessEl.textContent || '').replace(/\s+/g, ' ').trim();
+      if (plain.includes('ప్రబోధానంద')) {
+        const parts = plain.split('ప్రబోధానంద');
+        const l1 = `${flowerHtml}<span>${parts[0].trim()} ప్రబోధానంద</span>${flowerHtml}`;
+        const l2 = `<div style="margin-top:1px;">${parts.slice(1).join('ప్రబోధానంద').trim()}</div>`;
+        blessEl.innerHTML = l1 + l2;
+      }
+    }
+
+    // C. పాత దీపాలు తీసేసి, Canvas తో గీసిన పొట్టి-వెడల్పాటి కిరణాల ఇత్తడి ప్రమిద దీపాలను పెట్టడం
+    const lBox = document.getElementById('hdr-lamp-l');
+    const rBox = document.getElementById('hdr-lamp-r');
+    if (lBox) {
+      lBox.innerHTML = '';
+      lBox.appendChild(drawBroadRayDiyaCanvas());
+    }
+    if (rBox) {
+      rBox.innerHTML = '';
+      rBox.appendChild(drawBroadRayDiyaCanvas());
+    }
+  }
+
+  applyCanvasHeaderNow();
+  setTimeout(applyCanvasHeaderNow, 300);
+  setTimeout(applyCanvasHeaderNow, 750);
+})();
+</script>
