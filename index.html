@@ -5722,3 +5722,138 @@ window.IV_BOOKS_PART1 = [
   };
 })();
 </script>
+<!-- === FINAL DHARMA REPORT + ALL BUG FIXES (CLEAN SINGLE BLOCK) === -->
+<script>
+(function() {
+  // 1. ఇందూ జ్ఞాన ధర్మ ప్రచారం - ఆటోమేటిక్ నివేదిక
+  window.generateDharmaReport = function() {
+    const f = document.getElementById('dh-from')?.value || getTodayISO();
+    const t = document.getElementById('dh-to')?.value || getTodayISO();
+    const extraCommittee = (document.getElementById('dh-place')?.value || '').trim();
+
+    const list = (appData.pracharam || []).filter(p => p.date >= f && p.date <= t);
+    if (!list.length) return showAlert('ఆ తేదీలలో ప్రచార వివరాలు లేవు!', 'error');
+
+    const h = appData.header || {};
+    const topYear = h.top || 'త్రైతశకము-48';
+    const samithi = h.samithi || 'ప్రబోధ సేవా సమితి';
+    const title = h.title || 'ఇందూ జ్ఞాన వేదిక';
+    const branch = h.sub || 'బొబ్బిలి శాఖ';
+
+    // తెలుగు వారం పేరు
+    const telDays = ['ఆదివారం', 'సోమవారం', 'మంగళవారం', 'బుధవారం', 'గురువారం', 'శుక్రవారం', 'శనివారం'];
+    const dObj = new Date(f + 'T00:00:00');
+    const dayName = isNaN(dObj.getTime()) ? '' : telDays[dObj.getDay()];
+
+    // 1. సభ్యుల సంఖ్య (ఆ తేదీలలో పాల్గొన్న మొత్తం సభ్యులు)
+    const uniqueDates = [...new Set(list.map(p => p.date))];
+    const allMembers = new Set();
+    list.forEach(p => {
+      const mArr = (Array.isArray(p.members) && p.members.length)
+        ? p.members
+        : ((appData.dailyMembers && appData.dailyMembers[p.date]) || []);
+      mArr.forEach(m => { if (m && m.trim()) allMembers.add(m.trim()); });
+    });
+
+    // 2. భగవద్గీతలు & 4. మొత్తం గ్రంథములు
+    let gitaCount = 0;
+    let totalBooks = 0;
+    list.forEach(p => {
+      (p.items || []).forEach(it => {
+        const q = Number(it.qty) || 0;
+        totalBooks += q;
+        if ((it.name || '').includes('భగవద్గీత')) gitaCount += q;
+      });
+    });
+
+    // 3. రోజుల సంఖ్య & 5. ప్రచార గ్రామములు
+    const daysCount = uniqueDates.length;
+    const allVillages = [...new Set(list.map(p => (p.village || '').trim()).filter(Boolean))];
+
+    // 6. మండలం వారీగా గ్రామాలు & 7. జిల్లాలు
+    const mandalMap = {};
+    const districtSet = new Set();
+    list.forEach(p => {
+      const mName = (p.mandal || '').trim() || 'ఇతర మండలం';
+      const vName = (p.village || '').trim();
+      const dName = (p.district || '').trim();
+      if (!mandalMap[mName]) mandalMap[mName] = new Set();
+      if (vName) mandalMap[mName].add(vName);
+      if (dName) districtSet.add(dName);
+    });
+
+    const fStr = formatIndDate(f);
+    const tStr = formatIndDate(t);
+    const dateLine = (f === t)
+      ? `            *తేదీ: ${fStr}*\n                 *(${dayName})*`
+      : `   *తేదీ: ${fStr} నుండి ${tStr}*`;
+
+    const pad2 = n => String(n).padStart(2, '0');
+
+    const lines = [
+      `🌺 *శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద* 🌺`,
+      `           *యోగేశ్వరుల వారి దివ్య*`,
+      `           🌼 *ఆశీస్సులతో...* 🌼`,
+      ``,
+      `                *${topYear}*`,
+      `              *${samithi}*`,
+      `               *${title}*`,
+      `                 *${branch}*`,
+      `━━━━━━━━━━━━━━━━━━`,
+      `       *ఇందూ జ్ఞాన ధర్మ ప్రచారం*`,
+      `━━━━━━━━━━━━━━━━━━`,
+      dateLine,
+      ``,
+      `*సభ్యుల సంఖ్య     : ${pad2(allMembers.size)}*`,
+      `*భగవద్గీతలు       : ${pad2(gitaCount)}*`,
+      `*రోజుల సంఖ్య      : ${pad2(daysCount)}*`,
+      `*మొత్తం గ్రంథములు  : ${pad2(totalBooks)}*`,
+      `*ప్రచార గ్రామములు  : ${pad2(allVillages.length)}*`
+    ];
+
+    // మండలం & ఆ మండలంలోని గ్రామాలు
+    Object.keys(mandalMap).forEach(m => {
+      const vList = [...mandalMap[m]].join(', ');
+      lines.push(`\n*మండలం : ${m}*`);
+      lines.push(`గ్రామాలు : ${vList}`);
+    });
+
+    // జిల్లా & కమిటీలు
+    const districtsStr = [...districtSet].join(', ');
+    if (districtsStr) {
+      lines.push(`\n*జిల్లా : ${districtsStr}*`);
+    }
+    const baseCommittee = branch.replace(/\s*శాఖ\s*$/, '').trim();
+    const commText = extraCommittee ? `${baseCommittee}, ${extraCommittee}` : baseCommittee;
+    lines.push(`*కమిటీలు : ${commText}*`);
+
+    lines.push(`━━━━━━━━━━━━━━━━━━`);
+    lines.push(``);
+    lines.push(`  🌸 *మాకు ఈ మహత్తర ధర్మ ప్రచార* 🌸`);
+    lines.push(`      *సేవా భాగ్యాన్ని ప్రసాదించిన*`);
+    lines.push(`  🌺 *యోగీశ్వరులకు అనంత కోటి* 🌺`);
+    lines.push(`          *పాదాభివందనములు...*`);
+    lines.push(`              🌼 🙏🙏🙏 🌼`);
+
+    closeModal('modal-dharma-report');
+    showReportText(lines.join('\n'));
+  };
+
+  // 2. రోజువారీ & From-To నివేదికలలో కూడా హెడర్ లోని కమిటీ పేరు & సంవత్సరం తీసుకునేలా ఫిక్స్
+  const fixHeaderYearInReports = () => {
+    const h = appData.header || {};
+    appData.settings = appData.settings || {};
+    appData.settings.year = String(h.top || '48').replace(/[^0-9]/g, '') || '48';
+  };
+  const origDaily = window.generateDailyReport;
+  window.generateDailyReport = function() {
+    fixHeaderYearInReports();
+    if (typeof origDaily === 'function') origDaily.apply(this, arguments);
+  };
+  const origFromTo = window.generateFromToReport;
+  window.generateFromToReport = function() {
+    fixHeaderYearInReports();
+    if (typeof origFromTo === 'function') origFromTo.apply(this, arguments);
+  };
+})();
+</script>
