@@ -7038,3 +7038,22 @@ window.IV_BOOKS_PART1 = [
   };
 })();
 </script>
+<!-- === FORCE BIND PANCHANGAM WHATSAPP BUTTON TO NEW CENTERING CODE === -->
+<script>
+(function() {
+  function forceBindPanBtn() {
+    const btn = document.querySelector('#modal-panchangam button.btn-success');
+    if (btn && !btn.dataset.ivForcePan) {
+      btn.dataset.ivForcePan = '1';
+      btn.removeAttribute('onclick');
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        window.sharePanchangamText();
+      });
+    }
+  }
+  forceBindPanBtn();
+  setTimeout(forceBindPanBtn, 300);
+})();
+</script>
