@@ -5542,3 +5542,59 @@ window.IV_BOOKS_PART1 = [
   setTimeout(updateLampsWithCrispRays, 900);
 })();
 </script>
+<!-- === CLEAN FINAL DAILY WHATSAPP REPORT (SINGLE SCRIPT - NO CONFLICTS) === -->
+<script>
+(function() {
+  window.generateDailyReport = function() {
+    const d = document.getElementById('daily-rep-date')?.value || getTodayISO();
+    const list = (appData.pracharam || []).filter(p => p.date === d);
+    if (!list.length) return showAlert('ఆ తేదీన ప్రచార వివరాలు లేవు!', 'error');
+
+    const yearVal = (appData.settings && appData.settings.year) ? appData.settings.year : '48';
+    const dateStr = (typeof formatIndDate === 'function') ? formatIndDate(d) : d;
+
+    const lines = [
+      `🌺 *శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద* 🌺`,
+      `           *యోగేశ్వరుల వారి దివ్య*`,
+      `           🌼 *ఆశీస్సులతో...* 🌼`,
+      ``,
+      `                *త్రైతశకము-${yearVal}*`,
+      `              *ప్రబోధ సేవా సమితి*`,
+      `               *ఇందూ జ్ఞాన వేదిక*`,
+      `                 *బొబ్బిలి శాఖ*`,
+      `━━━━━━━━━━━━━━━━━━`,
+      `            *ప్రచార సమాచారము*`,
+      `            *తేదీ: ${dateStr}*`,
+      `━━━━━━━━━━━━━━━━━━`
+    ];
+
+    let totBooks = 0, totAmt = 0;
+
+    list.forEach((p, idx) => {
+      totBooks += Number(p.totalBooks) || 0;
+      totAmt += Number(p.totalAmount) || 0;
+
+      lines.push(`\n*${idx + 1}. గ్రామం: ${p.village}*`);
+      if (p.mandal) {
+        lines.push(`   మండలం: ${p.mandal}`);
+      }
+
+      (p.items || []).forEach(it => {
+        lines.push(`  • ${it.name}`);
+        lines.push(`        ${it.qty} × ₹${it.price} = ₹${it.amount}`);
+      });
+
+      lines.push(`  👉 *మొత్తం: ${p.totalBooks} గ్రంథాలు | ₹${p.totalAmount}*`);
+    });
+
+    lines.push(`\n━━━━━━━━━━━━━━━━━━`);
+    lines.push(`🏘️ *మొత్తం గ్రామాలు: ${list.length}*`);
+    lines.push(`📚 *మొత్తం గ్రంథాలు: ${totBooks}*`);
+    lines.push(`💰 *మొత్తం విలువ: ₹${totAmt}*`);
+    lines.push(`━━━━━━━━━━━━━━━━━━`);
+
+    closeModal('modal-daily-picker');
+    showReportText(lines.join('\n'));
+  };
+})();
+</script>
