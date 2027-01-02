@@ -6544,3 +6544,15 @@ window.IV_BOOKS_PART2 = [
   };
 })();
 </script>
+<script>
+(function() {
+  localStorage.removeItem('iv_permanent_code_locked');
+  localStorage.removeItem('iv_saved_cloud_code');
+  const inp = document.getElementById('cloud-user-code') || document.querySelector('input[placeholder*="గుర్తుండే"]');
+  if (inp) {
+    inp.disabled = false;
+    inp.readOnly = false;
+    inp.value = '';
+  }
+})();
+</script>
