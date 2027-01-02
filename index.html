@@ -5975,3 +5975,18 @@ window.IV_BOOKS_PART1 = [
   }, true);
 })();
 </script>
+<script>
+(function() {
+  const prevWinOpen = window.open;
+  window.open = function(url, target, features) {
+    if (typeof url === 'string' && (url.includes('wa.me') || url.includes('whatsapp.com'))) {
+      const ta = document.querySelector('textarea');
+      if (ta && ta.value && ta.value.includes('🌼')) {
+        window.location.href = 'https://whatsapp.com' + encodeURIComponent(ta.value);
+        return null;
+      }
+    }
+    return prevWinOpen.call(this, url, target, features);
+  };
+})();
+</script>
