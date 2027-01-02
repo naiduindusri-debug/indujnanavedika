@@ -5884,3 +5884,94 @@ window.IV_BOOKS_PART1 = [
   };
 })();
 </script>
+<!-- === PERFECT DAILY WHATSAPP REPORT: TRUE CENTER + FLOWERS + SEPARATE MANDAL LINE === -->
+<script>
+(function() {
+  function buildTrueCenteredDailyReport() {
+    const d = document.getElementById('daily-rep-date')?.value || getTodayISO();
+    const list = (appData.pracharam || []).filter(p => p.date === d);
+    if (!list.length) return null;
+
+    const yearVal = (appData.settings && appData.settings.year) ? appData.settings.year : '48';
+    const dateStr = (typeof formatIndDate === 'function') ? formatIndDate(d) : d;
+
+    const lines = [
+      `🌺 *శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద* 🌺`,
+      `          *యోగేశ్వరుల వారి దివ్య*`,
+      `           🌼 *ఆశీస్సులతో...* 🌼`,
+      ``,
+      `                *త్రైతశకము-${yearVal}*`,
+      `              *ప్రబోధ సేవా సమితి*`,
+      `               *ఇందూ జ్ఞాన వేదిక*`,
+      `                 *బొబ్బిలి శాఖ*`,
+      `━━━━━━━━━━━━━━━━━━`,
+      `            *ప్రచార సమాచారము*`,
+      `            *తేదీ: ${dateStr}*`,
+      `━━━━━━━━━━━━━━━━━━`
+    ];
+
+    let totBooks = 0, totAmt = 0;
+
+    list.forEach((p, idx) => {
+      totBooks += Number(p.totalBooks) || 0;
+      totAmt += Number(p.totalAmount) || 0;
+
+      lines.push(`\n*${idx + 1}. గ్రామం: ${p.village}*`);
+      if (p.mandal) {
+        lines.push(`   మండలం: ${p.mandal}`);
+      }
+
+      (p.items || []).forEach(it => {
+        lines.push(`  • ${it.name}`);
+        lines.push(`        ${it.qty} × ₹${it.price} = ₹${it.amount}`);
+      });
+
+      lines.push(`  👉 *మొత్తం: ${p.totalBooks} గ్రంథాలు | ₹${p.totalAmount}*`);
+    });
+
+    lines.push(`\n━━━━━━━━━━━━━━━━━━`);
+    lines.push(`🏘️ *మొత్తం గ్రామాలు: ${list.length}*`);
+    lines.push(`📚 *మొత్తం గ్రంథాలు: ${totBooks}*`);
+    lines.push(`💰 *మొత్తం విలువ: ₹${totAmt}*`);
+    lines.push(`━━━━━━━━━━━━━━━━━━`);
+
+    return lines.join('\n');
+  }
+
+  // 1. అసలు generateDailyReport ను అప్‌డేట్ చేయడం
+  window.generateDailyReport = function() {
+    const txt = buildTrueCenteredDailyReport();
+    if (!txt) return showAlert('ఆ తేదీన ప్రచార వివరాలు లేవు!', 'error');
+    closeModal('modal-daily-picker');
+    showReportText(txt);
+  };
+
+  // 2. పాత స్క్రిప్ట్ ఏమైనా మార్చడానికి ప్రయత్నిస్తే వెంటనే మన కొత్త టెక్స్ట్‌ను రక్షించడం
+  function enforceCleanReport() {
+    document.querySelectorAll('textarea').forEach(ta => {
+      if (ta.value && ta.value.includes('ప్రబోధానంద') && ta.value.includes('ప్రచార సమాచారము') && !ta.value.includes('🌼')) {
+        const fresh = buildTrueCenteredDailyReport();
+        if (fresh) ta.value = fresh;
+      }
+    });
+  }
+
+  document.addEventListener('click', function(e) {
+    setTimeout(enforceCleanReport, 10);
+    setTimeout(enforceCleanReport, 80);
+
+    // వాట్సాప్ బటన్ నొక్కినప్పుడు పాత స్క్రిప్ట్ చెడగొట్టకుండా నేరుగా మన తాజా టెక్స్ట్ పంపడం
+    const a = e.target.closest('a[href*="wa.me"], a[href*="whatsapp.com"]');
+    if (a) {
+      const fresh = buildTrueCenteredDailyReport();
+      if (fresh) {
+        try {
+          const u = new URL(a.href);
+          u.searchParams.set('text', fresh);
+          a.href = u.toString();
+        } catch (err) {}
+      }
+    }
+  }, true);
+})();
+</script>
