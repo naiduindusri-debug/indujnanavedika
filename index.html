@@ -5669,3 +5669,76 @@ window.IV_BOOKS_PART1 = [
   document.addEventListener('click', () => setTimeout(refreshReportBoxes, 50));
 })();
 </script>
+<!-- === FINAL OVERRIDE: CLEAN CENTERED WHATSAPP HEADER === -->
+<script>
+(function() {
+  function forceExactWhatsAppHeader(txt) {
+    if (!txt || typeof txt !== 'string') return txt;
+    // '1. గ్రామం:' ఎక్కడ మొదలవుతుందో అక్కడి నుండి కింది ప్రచార వివరాలను అలాగే ఉంచుతాము
+    const splitIdx = txt.indexOf('1. ');
+    if (splitIdx === -1) return txt;
+
+    const bodyPart = txt.slice(splitIdx);
+    const headerPart = txt.slice(0, splitIdx);
+
+    const yearMatch = headerPart.match(/త్రైతశకము-\d+/);
+    const yearStr = yearMatch ? yearMatch[0] : 'త్రైతశకము-48';
+
+    const dateMatch = headerPart.match(/తేదీ\s*:\s*([0-9\-/]+)/);
+    const dateStr = dateMatch ? dateMatch[1] : '';
+
+    const cleanTop =
+      `🌺 *శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద* 🌺\n` +
+      `      *యోగేశ్వరుల వారి దివ్య*\n` +
+      `            *ఆశీస్సులతో...*\n\n` +
+      `            *${yearStr}*\n` +
+      `          *ప్రబోధ సేవా సమితి*\n` +
+      `           *ఇందూ జ్ఞాన వేదిక*\n` +
+      `             *బొబ్బిలి శాఖ*\n` +
+      `━━━━━━━━━━━━━━━━━━\n` +
+      `          *ప్రచార సమాచారము*\n` +
+      `          *తేదీ: ${dateStr}*\n` +
+      `━━━━━━━━━━━━━━━━━━\n\n`;
+
+    return cleanTop + bodyPart;
+  }
+
+  // 1. వాట్సాప్ లింక్ ఓపెన్ అయ్యేటప్పుడు నేరుగా మార్చడం
+  const prevOpen = window.open;
+  window.open = function(url, target, features) {
+    if (typeof url === 'string' && (url.includes('wa.me') || url.includes('whatsapp.com'))) {
+      try {
+        const u = new URL(url);
+        const t = u.searchParams.get('text');
+        if (t && t.includes('ప్రబోధానంద')) {
+          u.searchParams.set('text', forceExactWhatsAppHeader(t));
+          url = u.toString();
+        }
+      } catch (e) {}
+    }
+    return prevOpen.call(this, url, target, features);
+  };
+
+  // 2. ఏదైనా <a href="https://wa.me..."> లింక్ ద్వారా వెళ్తున్నా దాన్ని కూడా మార్చడం
+  document.addEventListener('click', function(e) {
+    const a = e.target.closest('a[href*="wa.me"], a[href*="whatsapp.com"]');
+    if (a) {
+      try {
+        const u = new URL(a.href);
+        const t = u.searchParams.get('text');
+        if (t && t.includes('ప్రబోధానంద')) {
+          u.searchParams.set('text', forceExactWhatsAppHeader(t));
+          a.href = u.toString();
+        }
+      } catch (err) {}
+    }
+    setTimeout(() => {
+      document.querySelectorAll('textarea').forEach(ta => {
+        if (ta.value && ta.value.includes('ప్రబోధానంద') && ta.value.includes('1. ')) {
+          ta.value = forceExactWhatsAppHeader(ta.value);
+        }
+      });
+    }, 40);
+  }, true);
+})();
+</script>
