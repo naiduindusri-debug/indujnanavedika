@@ -6843,3 +6843,12 @@ setTimeout(function() {
   }, 15000);
 })();
 </script>
+<script>
+(function() {
+  const origShowReport = window.showReportText;
+  window.showReportText = function(txt) {
+    const updated = String(txt || '').replace(/యోగీశ్వరులకు/g, 'గురుదేవులకు');
+    if (typeof origShowReport === 'function') origShowReport(updated);
+  };
+})();
+</script>
