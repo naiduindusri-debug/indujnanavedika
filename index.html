@@ -5601,3 +5601,71 @@ window.IV_BOOKS_PART1 = [
   document.addEventListener('click', () => setTimeout(updateReportTextareas, 60));
 })();
 </script>
+<!-- === WHATSAPP REPORT HEADER: CENTERED LINES + CLEAN TITLE WITHOUT ICONS === -->
+<script>
+(function() {
+  function formatCleanCenteredReport(txt) {
+    if (!txt || typeof txt !== 'string') return txt;
+
+    // పాత లేదా ఇంతకుముందు వేసిన హెడర్ & రోజువారీ ప్రచార సమాచారము భాగాన్ని పట్టుకోవడం
+    const headerBlockRegex = /(?:🌺|🙏)?\s*\*?శ్రీ\s*శ్రీ\s*శ్రీ\s*ఆచార్య\s*ప్రబోధానంద[\s\S]*?తేదీ\s*:\s*([0-9\-/]+)\*?(?:\s*\n[━─-]+)?/;
+
+    if (headerBlockRegex.test(txt)) {
+      const yearMatch = txt.match(/త్రైతశకము-\d+/);
+      const yearStr = yearMatch ? yearMatch[0] : 'త్రైతశకము-48';
+
+      return txt.replace(headerBlockRegex, function(_, dateStr) {
+        return (
+          `🌺 *శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద* 🌺\n` +
+          `      *యోగేశ్వరుల వారి దివ్య*\n` +
+          `            *ఆశీస్సులతో...*\n\n` +
+          `            *${yearStr}*\n` +
+          `          *ప్రబోధ సేవా సమితి*\n` +
+          `           *ఇందూ జ్ఞాన వేదిక*\n` +
+          `             *బొబ్బిలి శాఖ*\n` +
+          `━━━━━━━━━━━━━━━━━━\n` +
+          `          *ప్రచార సమాచారము*\n` +
+          `          *తేదీ: ${dateStr}*\n` +
+          `━━━━━━━━━━━━━━━━━━`
+        );
+      });
+    }
+    return txt;
+  }
+
+  // 1. వాట్సాప్ లింక్ (wa.me / whatsapp.com) ఓపెన్ అయ్యేటప్పుడు కొత్త ఫార్మాట్ పంపడం
+  const origOpen = window.open;
+  window.open = function(url, target, features) {
+    if (typeof url === 'string' && (url.includes('wa.me') || url.includes('whatsapp.com'))) {
+      try {
+        const u = new URL(url);
+        const rawText = u.searchParams.get('text');
+        if (rawText) {
+          u.searchParams.set('text', formatCleanCenteredReport(rawText));
+          url = u.toString();
+        }
+      } catch (e) {}
+    }
+    return origOpen.call(this, url, target, features);
+  };
+
+  // 2. రిపోర్ట్ జనరేట్ అయ్యేటప్పుడు & టెక్స్ట్ బాక్స్ లో కూడా ఇదే కనిపించేలా చేయడం
+  const origBuildRange = window.buildRangeReportText;
+  if (typeof origBuildRange === 'function') {
+    window.buildRangeReportText = function() {
+      const res = origBuildRange.apply(this, arguments);
+      return formatCleanCenteredReport(res);
+    };
+  }
+
+  function refreshReportBoxes() {
+    document.querySelectorAll('textarea').forEach(ta => {
+      if (ta.value && ta.value.includes('శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద') && ta.value.includes('రోజువారీ ప్రచార సమాచారము')) {
+        ta.value = formatCleanCenteredReport(ta.value);
+      }
+    });
+  }
+
+  document.addEventListener('click', () => setTimeout(refreshReportBoxes, 50));
+})();
+</script>
