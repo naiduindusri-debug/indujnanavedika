@@ -6598,3 +6598,73 @@ window.IV_BOOKS_PART1 = [
   window.generateDailyReport = sendStrictlyTodayReport;
 })();
 </script>
+<!-- === DIAGNOSTIC & HARD OVERRIDE FOR TODAY REPORT === -->
+<script>
+window.addEventListener('load', function() {
+  const now = new Date();
+  const todayISO = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+
+  // 1. పాత బటన్ ని పూర్తిగా రీప్లేస్ చేయడం (పాత event listeners ఏవీ పనిచేయకుండా)
+  const oldBtn = document.querySelector('button[onclick*="openDailyReportPicker"]') ||
+                 Array.from(document.querySelectorAll('#page-home button')).find(b => b.textContent.includes('ఈరోజు ప్రచార సమాచారము'));
+
+  if (oldBtn) {
+    const freshBtn = oldBtn.cloneNode(true);
+    freshBtn.removeAttribute('onclick');
+    oldBtn.parentNode.replaceChild(freshBtn, oldBtn);
+
+    freshBtn.addEventListener('click', function() {
+      const all = (window.appData && Array.isArray(window.appData.pracharam)) ? window.appData.pracharam : [];
+      const todayOnly = all.filter(item => String(item.date || '').slice(0, 10) === todayISO);
+
+      if (todayOnly.length === 0) {
+        const lastSavedDate = all.length ? all[all.length - 1].date : 'ఏదీ లేదు';
+        alert(`ఈరోజు (${todayISO}) ప్రచారం చేయలేదు!\n(చివరి నమోదు తేదీ: ${lastSavedDate})`);
+        return;
+      }
+
+      const h = appData.header || {};
+      const yearVal = String(h.top || '48').replace(/[^0-9]/g, '') || '48';
+      const dParts = todayISO.split('-');
+      const indDate = `${dParts[2]}-${dParts[1]}-${dParts[0]}`;
+
+      const lines = [
+        `🌺 *శ్రీ శ్రీ శ్రీ ఆచార్య ప్రబోధానంద* 🌺`,
+        `           *యోగేశ్వరుల వారి దివ్య*`,
+        `           🌼 *ఆశీస్సులతో...* 🌼`,
+        ``,
+        `                *త్రైతశకము-${yearVal}*`,
+        `              *ప్రబోధ సేవా సమితి*`,
+        `               *ఇందూ జ్ఞాన వేదిక*`,
+        `                 *బొబ్బిలి శాఖ*`,
+        `━━━━━━━━━━━━━━━━━━`,
+        `            *ప్రచార సమాచారము*`,
+        `            *తేదీ: ${indDate}*`,
+        `━━━━━━━━━━━━━━━━━━`
+      ];
+
+      let totBooks = 0, totAmt = 0;
+      todayOnly.forEach((p, idx) => {
+        totBooks += Number(p.totalBooks) || 0;
+        totAmt += Number(p.totalAmount) || 0;
+        lines.push(`\n*${idx + 1}. గ్రామం: ${p.village}*`);
+        if (p.mandal) lines.push(`   మండలం: ${p.mandal}`);
+        (p.items || []).forEach(it => {
+          lines.push(`  • ${it.name}`);
+          lines.push(`        ${it.qty} × ₹${it.price} = ₹${it.amount}`);
+        });
+        lines.push(`  👉 *మొత్తం: ${p.totalBooks} గ్రంథాలు | ₹${p.totalAmount}*`);
+      });
+
+      lines.push(`\n━━━━━━━━━━━━━━━━━━`);
+      lines.push(`🏘️ *మొత్తం గ్రామాలు: ${todayOnly.length}*`);
+      lines.push(`📚 *మొత్తం గ్రంథాలు: ${totBooks}*`);
+      lines.push(`💰 *మొత్తం విలువ: ₹${totAmt}*`);
+      lines.push(`━━━━━━━━━━━━━━━━━━`);
+
+      document.getElementById('report-text-area').value = lines.join('\n');
+      document.getElementById('modal-report-preview').classList.add('open');
+    });
+  }
+});
+</script>
